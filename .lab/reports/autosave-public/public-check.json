@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "url": "https://cardboard.ksu.codes",
+  "platform": "Linux",
+  "checks": [
+    "trusted public HTTPS",
+    "signup",
+    "Secure HttpOnly session",
+    "save and reload through proxy",
+    "immutable approval",
+    "actual PDF and ZIP downloads",
+    "foreign-origin write denied",
+    "logout revocation",
+    "public attribution"
+  ],
+  "cleanup_account": {
+    "id": 2,
+    "username": "deploy_3da793a19d6f5bd2"
+  },
+  "session_cookie": {
+    "secure": true,
+    "httpOnly": true,
+    "sameSite": "Lax"
+  },
+  "approved_sha256": "564e7c74d89dae70b532c27d95af69fab6fcfe0a6d71152148339f268a79fbdc",
+  "browser_errors": [],
+  "external_requests": [],
+  "pdf_pages": 4,
+  "disposable_account_removed": true
+}

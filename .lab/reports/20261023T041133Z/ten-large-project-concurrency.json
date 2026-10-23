@@ -1,0 +1,147 @@
+{
+  "users": 10,
+  "complete_document_updates": 50,
+  "errors": 0,
+  "results": [
+    {
+      "user": 0,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        426.9912294112146,
+        973.8751398399472,
+        1508.8540567085147,
+        1276.0049058124423,
+        559.2923327349126
+      ]
+    },
+    {
+      "user": 1,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1657.1188350208104,
+        331.32703183218837,
+        513.673601206392,
+        600.1141350716352,
+        1223.4287220053375
+      ]
+    },
+    {
+      "user": 2,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        515.4936518520117,
+        1024.668226018548,
+        1366.5811391547322,
+        783.5754090920091,
+        615.4217403382063
+      ]
+    },
+    {
+      "user": 3,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1145.5548941157758,
+        1673.4097357839346,
+        640.5662507750094,
+        716.9786486774683,
+        559.4754591584206
+      ]
+    },
+    {
+      "user": 4,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1707.491812761873,
+        865.9629807807505,
+        545.8445651456714,
+        692.6519009284675,
+        565.185614861548
+      ]
+    },
+    {
+      "user": 5,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        888.5049661621451,
+        917.3779869452119,
+        1347.2136831842363,
+        803.8349319249392,
+        1185.4847162030637
+      ]
+    },
+    {
+      "user": 6,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1474.8578760772943,
+        1006.5361689776182,
+        653.2210139557719,
+        472.7614829316735,
+        1154.3997470289469
+      ]
+    },
+    {
+      "user": 7,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1843.3802369982004,
+        1135.0578856654465,
+        1082.525233272463,
+        473.21264166384935,
+        686.1250922083855
+      ]
+    },
+    {
+      "user": 8,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1679.4769070111215,
+        1735.882068052888,
+        994.343678932637,
+        650.8224848657846,
+        704.2070021852851
+      ]
+    },
+    {
+      "user": 9,
+      "base_builder_cells": 5110,
+      "occupied_layers": 59,
+      "document_bytes": 46222,
+      "saved_revision": 6,
+      "updates_ms": [
+        1529.3737477622926,
+        624.9072710052133,
+        748.9548530429602,
+        590.2827060781419,
+        688.539762981236
+      ]
+    }
+  ]
+}

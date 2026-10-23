@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "webgl_available": false,
+  "webgl_attempts": 0,
+  "three_js_requested": false,
+  "png_files_match_disk": true,
+  "conditional_requests_return_304": true,
+  "images": [
+    {
+      "url": "http://127.0.0.1:55815/static/previews/gable-house.png",
+      "width": 720,
+      "height": 480,
+      "bytes": 80345,
+      "etag": "\"468f2610da486c9afbcd7d0f3a191ec1\""
+    },
+    {
+      "url": "http://127.0.0.1:55815/static/previews/wandering-arch.png",
+      "width": 720,
+      "height": 480,
+      "bytes": 28544,
+      "etag": "\"44205735228c1b8976e657f72f943caa\""
+    },
+    {
+      "url": "http://127.0.0.1:55815/static/previews/future-shock.png",
+      "width": 720,
+      "height": 480,
+      "bytes": 51684,
+      "etag": "\"ca63f05ff2f9bf81ad856293f6446a17\""
+    }
+  ],
+  "page_errors": []
+}

@@ -1,0 +1,28 @@
+INFO:     Started server process [214712]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:39095 (Press CTRL+C to quit)
+INFO:     127.0.0.1:45780 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45786 - "POST /api/auth/signup HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45786 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45788 - "GET /projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /static/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45788 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /static/pieces.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /api/projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /static/viewer.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45788 - "GET /static/tiled-viewer.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /static/vendor/three.module.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45788 - "GET /static/geometry.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45806 - "GET /static/vendor/OrbitControls.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45790 - "GET /static/vendor/three.core.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48156 - "PUT /api/projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40774 - "PUT /api/projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40788 - "GET /api/projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50092 - "PUT /api/projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50096 - "GET /api/projects/b7413f7a17cf4920a8ebb4cea154806c HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [214712]

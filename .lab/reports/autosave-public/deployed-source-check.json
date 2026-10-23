@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "release": "20261023T042003353012Z-541aac07",
+  "source_commit": "3e0becb",
+  "all_runtime_app_hashes_match_linux_proof": true,
+  "public_main_js_matches": true,
+  "sqlite_integrity": "ok",
+  "preserved_state_counts": {
+    "users": 1,
+    "projects": 12,
+    "approvals": 1
+  }
+}

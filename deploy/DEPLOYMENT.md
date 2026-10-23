@@ -2,11 +2,11 @@
 
 Live URL: https://cardboard.ksu.codes
 Host: box-webhost, Ubuntu / Python 3.12.
-Active application release: 20261023T035822089216Z-6d7028f6.
-Application source commit: dc95ee8 (subsequent documentation/evidence commits do
+Active application release: 20261023T042003353012Z-541aac07.
+Application source commit: 3e0becb (subsequent documentation/evidence commits do
 not change the running application). Source of record remains box-git main.
 
-Linux verifier: 20261023T035544Z, exit 0, PASS, 44 acceptance +39 production,
+Linux verifier: 20261023T041133Z, exit 0, PASS, 44 acceptance +39 production,
 zero failures/errors/skips, all extended checks passed. Runtime application bytes
 were checked against that run's source inventory. Runtime dependencies use the
 minimal pinned Linux requirements.lock.txt. No Windows runtime was transferred.
@@ -32,6 +32,7 @@ loopback-only; only existing public80/443 are used. Caddy manages certificate
 renewal. The temporary Windows localhost server is stopped.
 
 Storage locations and future update/rollback commands: deploy/STORAGE.md.
-Evidence: .lab/reports/20261023T035544Z and .lab/reports/linux-public-launch.
+Evidence: .lab/reports/20261023T041133Z, .lab/reports/autosave-public and the
+historical initial launch under .lab/reports/linux-public-launch.
 Physical touchscreen/printer testing and independent-WAN testing are not claimed.
 Local deployment snapshots are not a scheduled/off-host backup service.

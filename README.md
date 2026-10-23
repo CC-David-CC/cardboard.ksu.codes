@@ -41,7 +41,8 @@ WebGL, PDF vector checks, offline previews and ten-user concurrency are exercise
 Evidence is retained under `.lab/reports/<UTC-run>/`. For the additional catalog,
 confirmed removal and two-finger touch checks, run `python tools/check_catalog_browser.py`.
 
-Latest Linux proof: `.lab/reports/20261023T035544Z/receipt.json`, **PASS**.
+Latest Linux proof: `.lab/reports/20261023T041133Z/receipt.json`, **PASS**,
+including real-time 30-second autosave/debounce/race/idle checks.
 Prior Windows reports are historical. Windows was a temporary development host;
 the old localhost server is stopped and is not part of deployment.
 

@@ -22,9 +22,10 @@ Never restore the old Windows snapshot over current production data.
 
 ## Linux proof
 
-`.lab/reports/20261023T035544Z/receipt.json`: PASS, **44 independent acceptance +
+`.lab/reports/20261023T041133Z/receipt.json`: PASS, **44 independent acceptance +
 39 production tests**, zero failures/errors/skips; all extended checks passed.
-This includes a regression requiring health to reject unwritable SQLite storage.
+This includes writable-storage health regression and real-time 30-second autosave,
+editing debounce, in-flight edit preservation and clean-countdown checks.
 Actual production browser/HTTPS/PDF and restart-persistence evidence is under
 `.lab/reports/linux-public-launch/`. Earlier Windows reports are historical.
 
