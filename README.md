@@ -36,12 +36,12 @@ python tools/verify.py
 ```
 
 The full verifier starts its own isolated loopback server/database and requires
-all 44 independent acceptance and 38 production tests, with no skips. Chromium,
+all 44 independent acceptance and 39 production tests, with no skips. Chromium,
 WebGL, PDF vector checks, offline previews and ten-user concurrency are exercised.
 Evidence is retained under `.lab/reports/<UTC-run>/`. For the additional catalog,
 confirmed removal and two-finger touch checks, run `python tools/check_catalog_browser.py`.
 
-Latest Linux proof: `.lab/reports/20261023T034240Z/receipt.json`, **PASS**.
+Latest Linux proof: `.lab/reports/20261023T035544Z/receipt.json`, **PASS**.
 Prior Windows reports are historical. Windows was a temporary development host;
 the old localhost server is stopped and is not part of deployment.
 

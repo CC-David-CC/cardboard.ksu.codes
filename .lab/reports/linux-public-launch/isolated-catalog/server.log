@@ -1,0 +1,102 @@
+INFO:     Started server process [204131]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:38611 (Press CTRL+C to quit)
+INFO:     127.0.0.1:44234 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44248 - "GET /static/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /static/pieces.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/examples HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44264 - "GET /static/previews/future-shock.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44248 - "GET /static/previews/wandering-arch.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /static/previews/gable-house.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog?page_size=6 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /signup?next=%2Fcatalog%3Fdesign%3Dgable-house HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44274 - "POST /api/auth/signup HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "GET /api/examples HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44274 - "POST /api/projects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44244 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog/06537b92787f4b3a8a7bad81175296e5/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44264 - "GET /api/catalog/dc8e5014eccc4332b7a2101080513a1e/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35524 - "GET /api/catalog/e68613e014c041c0a910481d2d3bd669/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog/20f923984b1c4239bf727bccc51e43d8/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44248 - "GET /api/catalog/18ac6a648b6346caae569adbcdd83090/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35538 - "GET /api/catalog/df07e669ab1f436dade0e2869ae37875/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35544 - "GET /api/catalog/7bf61a91e18744ce809d067d91918faa/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44264 - "GET /api/catalog/f0e7d364e6ba4fd7aaae40fff366ef81/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44248 - "GET /api/catalog/ebefff25b96b4211ae7611d1c485305b/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35524 - "GET /api/catalog/81c11e2ea31f499b831b503b46ee0826/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35544 - "GET /api/catalog/88b76cbf4a254164843a441b1f598865/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog/fa9b96992d99478c8b33387f07a427d7/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /catalog?page=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog?page=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/catalog/7871bf7453674189b5d55ed2553d7c60/preview.png?revision=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44274 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /projects/06537b92787f4b3a8a7bad81175296e5?explore=on&nav=fly&mode=all HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /api/projects/06537b92787f4b3a8a7bad81175296e5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35544 - "GET /static/tiled-viewer.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /static/viewer.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35524 - "GET /static/vendor/OrbitControls.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35544 - "GET /static/geometry.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /static/vendor/three.module.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "GET /static/vendor/three.core.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48636 - "GET /api/projects/06537b92787f4b3a8a7bad81175296e5/plans.pdf HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /my-projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48648 - "GET /api/catalog/06537b92787f4b3a8a7bad81175296e5/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48670 - "GET /api/catalog/e68613e014c041c0a910481d2d3bd669/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48666 - "GET /api/catalog/dc8e5014eccc4332b7a2101080513a1e/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48694 - "GET /api/catalog/7bf61a91e18744ce809d067d91918faa/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48652 - "GET /api/catalog/18ac6a648b6346caae569adbcdd83090/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48678 - "GET /api/catalog/df07e669ab1f436dade0e2869ae37875/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48648 - "GET /api/catalog/20f923984b1c4239bf727bccc51e43d8/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48670 - "GET /api/catalog/f0e7d364e6ba4fd7aaae40fff366ef81/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48666 - "GET /api/catalog/fa9b96992d99478c8b33387f07a427d7/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48694 - "GET /api/catalog/ebefff25b96b4211ae7611d1c485305b/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48652 - "GET /api/catalog/81c11e2ea31f499b831b503b46ee0826/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48648 - "GET /api/catalog/88b76cbf4a254164843a441b1f598865/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48678 - "GET /api/catalog/7871bf7453674189b5d55ed2553d7c60/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48678 - "DELETE /api/projects/06537b92787f4b3a8a7bad81175296e5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48678 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48678 - "GET /my-projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48678 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48678 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48678 - "GET /api/catalog/18ac6a648b6346caae569adbcdd83090/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48652 - "GET /api/catalog/e68613e014c041c0a910481d2d3bd669/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48666 - "GET /api/catalog/7bf61a91e18744ce809d067d91918faa/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48648 - "GET /api/catalog/dc8e5014eccc4332b7a2101080513a1e/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48694 - "GET /api/catalog/df07e669ab1f436dade0e2869ae37875/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48670 - "GET /api/catalog/20f923984b1c4239bf727bccc51e43d8/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48694 - "GET /api/catalog/88b76cbf4a254164843a441b1f598865/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48666 - "GET /api/catalog/ebefff25b96b4211ae7611d1c485305b/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48678 - "GET /api/catalog/fa9b96992d99478c8b33387f07a427d7/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48652 - "GET /api/catalog/f0e7d364e6ba4fd7aaae40fff366ef81/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48648 - "GET /api/catalog/81c11e2ea31f499b831b503b46ee0826/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48670 - "GET /api/catalog/7871bf7453674189b5d55ed2553d7c60/preview.png?revision=1 HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:48636 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [204131]

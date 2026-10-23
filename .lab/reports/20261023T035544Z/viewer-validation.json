@@ -1,0 +1,11 @@
+{
+  "simultaneous_views": [
+    "iso",
+    "front",
+    "right"
+  ],
+  "cycle_controls": false,
+  "z_c_rotation": true,
+  "actual_fullscreen": true,
+  "geometry_unchanged": true
+}

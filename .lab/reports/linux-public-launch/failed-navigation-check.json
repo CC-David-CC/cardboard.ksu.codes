@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "reason": "Browser response body was unavailable after navigation; no application failure",
+  "cleanup_account": {
+    "id": 2,
+    "username": "deploy_2698b1d57e7bc063"
+  },
+  "disposable_account_removed": true
+}

@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "existing_sites_unchanged": 8,
+  "baseline": {
+    "common.py": "137f767bff1fe247b8cda574bc6710c63fc1a7d441064fbf6c00a3fc129cbd96",
+    "webctl.py": "f96b60302c722b5ba3ef7a8f84b36aa4ff5a64cc97fe43f9c409b21d91caaeed",
+    "production-smoke.py": "73f346a3330a766f16f9ec42e10932b50f2b15a6992a878aec5affd694d1bdea"
+  },
+  "manifest_sha256": "1a9db555d075a997c14273c04a05c359bfa482c3efaf5454f1aa5801b948203b",
+  "proposed": {
+    "common.py": "b4d9a6045cbd10d94f083010b7b1995cd30a80df5234e3ce122da1591aeffcbf",
+    "webctl.py": "c713243bb129ea473e37026cbaf6302a274ceb2216e65ff527b82a4a86f179ca",
+    "production-smoke.py": "3b0b8c0e26b2b5119082020aa1d81393625a7a0c522b4a006171a85719d266de",
+    "cardboard_hosting.py": "9aff2ac2a91a743a4b0e6a7a876a775ac6de6515e0fd5c219d5e2261c33d9767"
+  },
+  "profile": {
+    "domain": "cardboard.ksu.codes",
+    "slug": "cardboard-ksu-codes",
+    "port": 8019,
+    "service": "web-cardboard-ksu-codes.service",
+    "user": "site-cardboard-ksu-codes",
+    "workers": 1,
+    "enabled": true,
+    "theme": "Cardboard Studio",
+    "description": "Layered cardboard design workshop",
+    "accent": "#244b43",
+    "cardboard_studio": true
+  }
+}

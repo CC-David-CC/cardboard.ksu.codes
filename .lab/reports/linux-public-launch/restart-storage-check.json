@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "before": {
+    "accounts": 1,
+    "projects": 10,
+    "approvals": 1,
+    "state_sha256": "d51293923b192dabce2f9deb45b308790aa243bd6372d9f24bfbfdbce9638769",
+    "integrity": "ok"
+  },
+  "after": {
+    "accounts": 1,
+    "projects": 10,
+    "approvals": 1,
+    "state_sha256": "d51293923b192dabce2f9deb45b308790aa243bd6372d9f24bfbfdbce9638769",
+    "integrity": "ok"
+  },
+  "process_restarted": true,
+  "deployed_app_matches_linux_verification": true,
+  "data_directory": "/var/lib/cardboard-studio",
+  "release": "20261023T035822089216Z-6d7028f6"
+}

@@ -38,6 +38,7 @@ def main():
                 and urlsplit(r.url).netloc != urlsplit(BASE).netloc else None)
             page.goto(BASE + '/')
             expect(page.locator('#example-gallery img[data-ready=true]')).to_have_count(3)
+            expect(page.locator('#home-creations')).to_have_attribute('aria-busy', 'false')
             page.screenshot(path=str(OUT / 'public-home.png'), full_page=True)
             page.goto(BASE + '/signup')
             page.get_by_test_id('auth-username').fill(username)

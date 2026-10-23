@@ -1,0 +1,69 @@
+{
+  "domain": "cardboard.ksu.codes",
+  "commit": "ee131a7e509e9a82143772c353928426e044f74f",
+  "linux_verification": "/home/dflanag3/webhost-sites/sites/cardboard.ksu.codes/.lab/reports/20261023T034240Z",
+  "status": "PASS",
+  "backups": {
+    "/etc/caddy/Caddyfile": "/var/backups/webhost-sites/change-20261023T035146563229Z",
+    "/home/dflanag3/webhost-sites/sites.toml": "/var/backups/webhost-sites/change-20261023T035146563688Z",
+    "/home/dflanag3/webhost-sites/ops/common.py": "/var/backups/webhost-sites/change-20261023T035146564044Z",
+    "/home/dflanag3/webhost-sites/ops/webctl.py": "/var/backups/webhost-sites/change-20261023T035146564349Z",
+    "/home/dflanag3/webhost-sites/ops/production-smoke.py": "/var/backups/webhost-sites/change-20261023T035146564647Z"
+  },
+  "preserved_accounts": 1,
+  "preserved_projects": 9,
+  "database_backup": "/var/backups/webhost-sites/change-20261023T035146641622Z",
+  "certificate": {
+    "subject": [
+      [
+        [
+          "commonName",
+          "cardboard.ksu.codes"
+        ]
+      ]
+    ],
+    "issuer": [
+      [
+        [
+          "countryName",
+          "US"
+        ]
+      ],
+      [
+        [
+          "organizationName",
+          "Let's Encrypt"
+        ]
+      ],
+      [
+        [
+          "commonName",
+          "YE2"
+        ]
+      ]
+    ],
+    "version": 3,
+    "serialNumber": "06291CF503DD9DACB0F8BCE4F49AAF4624D9",
+    "notBefore": "Oct 23 02:53:44 2026 GMT",
+    "notAfter": "Jan 21 02:53:43 2027 GMT",
+    "subjectAltName": [
+      [
+        "DNS",
+        "cardboard.ksu.codes"
+      ]
+    ],
+    "caIssuers": [
+      "http://ye2.i.lencr.org/"
+    ],
+    "crlDistributionPoints": [
+      "http://ye2.c.lencr.org/90.crl"
+    ]
+  },
+  "release": {
+    "current": "20261023T035146659026Z-4e89f464",
+    "previous": null
+  },
+  "all_sites_smoke": "/home/dflanag3/webhost-sites/reports/private/cardboard-all-sites-20261023T035216656008Z.json",
+  "data_directory": "/var/lib/cardboard-studio",
+  "backend": "127.0.0.1:8019"
+}

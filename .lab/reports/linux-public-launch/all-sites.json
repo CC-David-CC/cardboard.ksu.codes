@@ -1,0 +1,569 @@
+{
+  "time": "2026-10-23T03:59:53.585772+00:00",
+  "scope": "final-cardboard-launch",
+  "connection_address": "127.0.0.1",
+  "certificate_verification": "ssl.create_default_context; chain + exact hostname; no insecure override",
+  "sites": {
+    "python.coach": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "python.coach"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE1"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "065A4AEE9042C02E0614EBF4C1F934D6B9B2",
+        "notBefore": "Sep 27 23:34:25 2026 GMT",
+        "notAfter": "Dec 26 23:34:24 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "python.coach"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye1.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye1.c.lencr.org/51.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "code.contractors": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "code.contractors"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE2"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "06C04FF9D323EB64E95B3A6E4802C0BD369E",
+        "notBefore": "Sep 27 23:34:24 2026 GMT",
+        "notAfter": "Dec 26 23:34:23 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "code.contractors"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye2.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye2.c.lencr.org/31.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "ksu.codes": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "ksu.codes"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE1"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "06D4E25996335D052FED9DDBE68CADA26174",
+        "notBefore": "Sep 27 23:34:25 2026 GMT",
+        "notAfter": "Dec 26 23:34:24 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "ksu.codes"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye1.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye1.c.lencr.org/117.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "arpa.net.ai": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "arpa.net.ai"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE1"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "065A0E457F137EC555DA20F79B9877164B51",
+        "notBefore": "Sep 27 23:34:23 2026 GMT",
+        "notAfter": "Dec 26 23:34:22 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "arpa.net.ai"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye1.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye1.c.lencr.org/82.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "plastic.download": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "plastic.download"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE1"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "062FFEEA61BE937F520293C6233E7B71B444",
+        "notBefore": "Sep 27 23:34:23 2026 GMT",
+        "notAfter": "Dec 26 23:34:22 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "plastic.download"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye1.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye1.c.lencr.org/69.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "official.bid": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "official.bid"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE2"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "062EB39511F288F54EA32ED2C30FDED6424D",
+        "notBefore": "Sep 27 23:34:23 2026 GMT",
+        "notAfter": "Dec 26 23:34:22 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "official.bid"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye2.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye2.c.lencr.org/78.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "does.trade": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "does.trade"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE2"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "06F0B1BD4343A03D17257CFACD92B05CA9CA",
+        "notBefore": "Sep 27 23:34:24 2026 GMT",
+        "notAfter": "Dec 26 23:34:23 2026 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "does.trade"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye2.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye2.c.lencr.org/75.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "codi.codes": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "codi.codes"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE1"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "06AAF20AE6428308C0DDD1548F75CBA4AD88",
+        "notBefore": "Oct  4 02:35:00 2026 GMT",
+        "notAfter": "Jan  2 02:34:59 2027 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "codi.codes"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye1.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye1.c.lencr.org/9.crl"
+        ]
+      },
+      "checks": [
+        "HTTP redirect preserving path/query",
+        "verified TLS chain and hostname",
+        "GET/HEAD homepage and exact marker",
+        "CSS/favicon/robots",
+        "health and no-store",
+        "HTML and assets require cache revalidation",
+        "headers",
+        "private/missing routes denied",
+        "no insecure HTML asset references"
+      ]
+    },
+    "cardboard.ksu.codes": {
+      "result": "PASS",
+      "http_redirect": 308,
+      "https_get": 200,
+      "certificate": {
+        "subject": [
+          [
+            [
+              "commonName",
+              "cardboard.ksu.codes"
+            ]
+          ]
+        ],
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YE2"
+            ]
+          ]
+        ],
+        "version": 3,
+        "serialNumber": "06291CF503DD9DACB0F8BCE4F49AAF4624D9",
+        "notBefore": "Oct 23 02:53:44 2026 GMT",
+        "notAfter": "Jan 21 02:53:43 2027 GMT",
+        "subjectAltName": [
+          [
+            "DNS",
+            "cardboard.ksu.codes"
+          ]
+        ],
+        "caIssuers": [
+          "http://ye2.i.lencr.org/"
+        ],
+        "crlDistributionPoints": [
+          "http://ye2.c.lencr.org/90.crl"
+        ]
+      },
+      "checks": [
+        "verified TLS",
+        "path-preserving redirect",
+        "home/catalog/static assets",
+        "application CSP",
+        "health",
+        "public catalog",
+        "owner session required",
+        "private source and data denied"
+      ]
+    }
+  },
+  "unknown_http_host": {
+    "status": 404,
+    "tenant_content": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "url": "https://cardboard.ksu.codes",
+  "host": "box-webhost",
+  "platform": "Linux",
+  "source_repository": "dflanag3@box-git:/srv/data/git/cardboard.ksu.codes.git",
+  "deployed_application_commit": "dc95ee8",
+  "release": "20261023T035822089216Z-6d7028f6",
+  "full_verification": "../20261023T035544Z/receipt.json",
+  "acceptance": 44,
+  "production": 39,
+  "public_browser": "PASS",
+  "storage_restart": "PASS",
+  "all_sites": 9,
+  "windows_localhost_stopped": true,
+  "persistent_data_directory": "/var/lib/cardboard-studio",
+  "storage_documentation": "../../../deploy/STORAGE.md"
+}
