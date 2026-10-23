@@ -2,7 +2,8 @@ import {layerPieces} from './pieces.js';
 const $=id=>document.getElementById(id);
 const clone=x=>structuredClone(x);
 let project,doc,viewer,tiledViewer,dirty=false,layer=0,tool='paint',mode='through',selection=null,editGeneration=0,saving=false;
-let savePromise=null,saveTimer=null,saveBlocked=false,strokeValue=true;
+let savePromise=null,saveTicker=null,nextSaveAt=null,lastEditAt=0,saveBlocked=false,saveError='',strokeValue=true;
+const SAVE_INTERVAL=30000,EDIT_IDLE=2000;
 const viewOrder=['iso','top','front','right','back','left','bottom'];
 const past=[],future=[];let dragging=false,strokeRemembered=false;
 let messageTimer;
@@ -17,8 +18,35 @@ function occupied(){return doc.layers[String(layer)]||[];}
 function maxLayers(){return Math.floor(304800/doc.thickness_um);}
 function quantity(n,word){return `${n} ${word}${n===1?'':'s'}`;}
 function remember(){past.push(clone(doc));if(past.length>150)past.shift();future.length=0;}
-function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>save().catch(e=>message(e.message)),450);}
-function changed(){editGeneration++;dirty=true;$('save-status').textContent='Waiting to save…';render();queueSave();}
+function stopSaveClock(){clearInterval(saveTicker);saveTicker=null;nextSaveAt=null;}
+function saveStatus(){
+  $('save-status').textContent=saving?'Saving…':saveError?'Not saved — '+saveError:dirty?'Unsaved changes':'Saved';
+  const countdown=$('save-countdown');
+  countdown.hidden=saving||nextSaveAt===null;
+  if(!countdown.hidden){
+    const remaining=Math.max(nextSaveAt,dirty?lastEditAt+EDIT_IDLE:0)-performance.now();
+    countdown.textContent=dirty&&dragging&&remaining<=0?'Waiting for editing to pause…':`${dirty?'Autosave':'Next save check'} in ${Math.max(0,Math.ceil(remaining/1000))}s`;
+  }
+}
+function tickSave(){
+  if(nextSaveAt===null)return;
+  const now=performance.now();
+  if(now>=nextSaveAt){
+    if(!dirty){stopSaveClock();}
+    else if(!dragging&&now-lastEditAt>=EDIT_IDLE){
+      stopSaveClock();save({automatic:true}).catch(e=>message(e.message));return;
+    }
+  }
+  saveStatus();
+}
+function queueSave(){
+  if(saving||saveBlocked)return;
+  if(nextSaveAt===null)nextSaveAt=performance.now()+SAVE_INTERVAL;
+  if(saveTicker===null)saveTicker=setInterval(tickSave,250);
+  saveStatus();
+}
+function editActivity(){lastEditAt=performance.now();if(project)saveStatus();}
+function changed(){editGeneration++;dirty=true;editActivity();render();queueSave();}
 function url(){const q=new URLSearchParams({view:viewer.view,layer:String(layer),mode,nav:viewer.navigation});q.set('explore',$('explorer').hidden?'off':'on');history.replaceState(null,'','?'+q);}
 function openExplorer(view){
   $('explorer').hidden=false;viewer.resize();viewer.preset(view||viewer.view);url();
@@ -78,7 +106,7 @@ function render(){
   $('undo').disabled=!past.length;$('redo').disabled=!future.length;
   const approved=!dirty && project.approved_revision===project.revision;
   $('approval-status').textContent=approved?`Approved · revision ${project.revision}`:project.approved_revision?`Draft (approved r${project.approved_revision} preserved)`:'Draft · ready for review';
-  $('review-summary').textContent=`${pieceTotal} cut pieces · ${total} builder cells · ${indices.length} layers · ${height/1000} mm high. ${dirty?'Changes save automatically to this computer.':`Saved revision ${project.revision}. Review the continuous shapes and draft PDF before approval.`}`;
+  $('review-summary').textContent=`${pieceTotal} cut pieces · ${total} builder cells · ${indices.length} layers · ${height/1000} mm high. ${dirty?'Autosave waits for a pause in editing, at most every 30 seconds.':`Saved revision ${project.revision}. Review the continuous shapes and draft PDF before approval.`}`;
   $('approval-digest').textContent=project.approved_sha256?`Approved r${project.approved_revision} SHA-256: ${project.approved_sha256}`:'';
   $('approve').textContent=dirty?'Approve current design':approved?`Approved r${project.revision}`:`Approve revision ${project.revision}`;
   $('approve').disabled=approved;
@@ -90,23 +118,23 @@ function render(){
   viewer.update(doc,layer,mode,selection);
   tiledViewer.update(doc,layer,mode,selection);
 }
-async function save(){
-  clearTimeout(saveTimer);saveTimer=null;
-  if(savePromise){await savePromise;if(dirty)return save();return;}
+async function save({automatic=false}={}){
+  if(savePromise){await savePromise;if(dirty&&!automatic)return save();return;}
   if(!dirty)return;
-  saving=true;
+  stopSaveClock();saving=true;saveStatus();
   const generation=editGeneration;
-  $('save-status').textContent='Saving to this computer…';
   savePromise=(async()=>{
     try{
       project=await api('/'+project.id,'PUT',{expected_revision:project.revision,document:clone(doc)});
-      if(generation===editGeneration){doc=clone(project.document);dirty=false;$('save-status').textContent='Saved';}
-      else{dirty=true;$('save-status').textContent='Waiting to save…';}
-      saveBlocked=false;render();
-    }catch(e){saveBlocked=true;$('save-status').textContent='Not saved — '+e.message;if(e.status!==409)saveTimer=setTimeout(()=>save().catch(error=>message(error.message)),5000);throw e;}
+      if(generation===editGeneration){doc=clone(project.document);dirty=false;}
+      else{dirty=true;}
+      saveBlocked=false;saveError='';render();
+    }catch(e){saveBlocked=e.status===409;saveError=e.message;throw e;}
   })();
-  try{await savePromise;}finally{saving=false;savePromise=null;}
-  if(dirty && !saveBlocked)return save();
+  try{await savePromise;}finally{saving=false;savePromise=null;queueSave();saveStatus();}
+  // Deliberate save/approve/navigation drains edits made during the request.
+  // Background autosave always waits another full interval before trying again.
+  if(dirty&&!saveBlocked&&!automatic)return save();
 }
 async function init(){
   const {user}=await request('/api/auth/me');
@@ -153,6 +181,7 @@ async function init(){
   viewer=new Viewer(onPick);tiledViewer=new TiledViewer(onPick,openExplorer);
   viewer.view=['iso','top','front','right','back','left','bottom'].includes(query.get('view'))?query.get('view'):'iso';
   $('rename').value=doc.name;
+  $('editor').addEventListener('input',editActivity);
   $('rename').addEventListener('change',()=>{const value=$('rename').value.trim();if(!value){$('rename').value=doc.name;return;}remember();doc.name=value;changed();});
   for(const name of ['paint','erase'])$('tool-'+name).onclick=()=>{tool=name;for(const t of ['paint','erase'])$('tool-'+t).setAttribute('aria-pressed',t===tool);};
   $('layer-number').onchange=e=>setLayer(e.target.value);
@@ -175,8 +204,10 @@ async function init(){
   $('fullscreen').onclick=safe(async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await $('explorer').requestFullscreen();});
   document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';viewer.keys.clear();requestAnimationFrame(()=>{viewer.resize();if(document.fullscreenElement)viewer.canvas.focus({preventScroll:true});});});
   $('reset-camera').onclick=()=>viewer.preset('iso');
-  window.addEventListener('pointerup',()=>{dragging=false;strokeRemembered=false;});
-  window.addEventListener('blur',()=>{dragging=false;strokeRemembered=false;});
+  const endStroke=()=>{if(dragging)editActivity();dragging=false;strokeRemembered=false;};
+  window.addEventListener('pointerup',endStroke);
+  window.addEventListener('pointercancel',endStroke);
+  window.addEventListener('blur',endStroke);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   window.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey) && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){

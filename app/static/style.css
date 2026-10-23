@@ -15,3 +15,5 @@
 .card-print{display:block;margin-top:12px;font-weight:600;color:#244b43}.scratch-section{padding-bottom:48px}
 
 .project-card img:not([src]){visibility:hidden}
+
+.project-actions{flex-direction:column;align-items:flex-end;min-width:210px}.project-actions [role=status]{margin:0}#save-countdown{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}@media(max-width:760px){.project-actions{align-items:flex-start}}

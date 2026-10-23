@@ -68,7 +68,10 @@ candidate releases are managed by the existing box-webhost controller.
 - New designs default to 8 x 10 inches, half-inch builder cells and 3 mm cardboard.
   Click a cell to add/remove it; drag to paint/erase. Use the layer controls to
   navigate empty levels or duplicate a layer. Undo/Redo retain complete strokes.
-  Edits and names autosave to SQLite. Usernames are case-insensitive and passwords
+  Edits and names autosave to SQLite at most every 30 seconds, after a two-second
+  editing pause. The editor shows the countdown, Saving, and Saved. A clean timer
+  stops at Saved until another edit. Ctrl+S, approval, downloads and leaving the
+  editor save pending edits immediately. Usernames are case-insensitive and passwords
   use Argon2id. There is no password recovery/email feature.
 - My projects uses saved isometric PNGs. Its X asks for confirmation naming the
   project, then removes it from that personal view; geometry and approvals remain

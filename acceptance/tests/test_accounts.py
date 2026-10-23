@@ -190,7 +190,7 @@ def test_gallery_signup_library_login_and_all_example_exports(browser,base_url,e
     page.get_by_test_id('open-explorer').click()
     page.get_by_test_id('layer-number').fill('0');page.get_by_test_id('layer-number').press('Enter')
     page.get_by_test_id('cell-0-0').click()
-    expect(page.get_by_test_id('save-status')).to_have_text('Saved')
+    expect(page.get_by_test_id('save-status')).to_have_text('Saved',timeout=45000)
     page.get_by_test_id('nav-projects').click()
     expect(page.locator('#project-gallery img[data-ready="true"]')).to_have_count(1,timeout=20000)
     page.locator('#project-gallery .preview-link').click()
@@ -199,7 +199,7 @@ def test_gallery_signup_library_login_and_all_example_exports(browser,base_url,e
     expect(page.get_by_test_id('cell-0-0')).to_have_attribute('aria-pressed','true')
     # Undo the added cell directly, preserving the curated example for print QA.
     page.get_by_test_id('cell-0-0').click()
-    expect(page.get_by_test_id('save-status')).to_have_text('Saved')
+    expect(page.get_by_test_id('save-status')).to_have_text('Saved',timeout=45000)
     page.get_by_test_id('logout').click();gallery()
     page.get_by_test_id('nav-projects').click()
     expect(page).to_have_url(re.compile('/login'))

@@ -124,6 +124,10 @@ def main():
                 extended=run_command([sys.executable,'tools/extended_check.py'],env=env,timeout=360)
                 (REPORT/'extended-checks.log').write_text(extended.stdout+'\n'+extended.stderr,encoding='utf-8')
                 output['steps']['extended_checks']=extended.returncode
+                autosave_env=dict(env,CARDBOARD_AUTOSAVE_EVIDENCE_DIR=str(REPORT/'autosave'))
+                autosave=run_command([sys.executable,'tools/check_autosave.py'],env=autosave_env,timeout=240)
+                (REPORT/'autosave-checks.log').write_text(autosave.stdout+'\n'+autosave.stderr,encoding='utf-8')
+                output['steps']['autosave_checks']=autosave.returncode
                 try: make_sheet()
                 except Exception as e:output['notes'].append('Contact sheet error: '+repr(e))
                 mandatory=[
@@ -137,6 +141,7 @@ def main():
                     'screenshots/27-fullscreen-explorer.png','8x10-plans.pdf','100-repeated-layers.pdf',
                     'gable-house-bundle.zip','wandering-arch-bundle.zip','future-shock-bundle.zip',
                     'home-static-preview-check.json','screenshots/28-home-static-previews.png',
+                    'autosave/receipt.json','autosave/01-countdown.png','autosave/05-saved-idle.png',
                 ]
                 for path in sorted(REPORT.rglob('*')):
                     if path.is_file():output['artifacts'].append(str(path.relative_to(REPORT)))
@@ -144,7 +149,7 @@ def main():
                 output['missing_evidence']=missing
                 stats=output['tests']
                 passed=(build.returncode==0 and dependencies.returncode==0 and
-                        result.returncode==0 and production.returncode==0 and extended.returncode==0 and
+                        result.returncode==0 and production.returncode==0 and extended.returncode==0 and autosave.returncode==0 and
                         output['production_tests'].get('skipped',0)==0 and stats.get('tests',0)==44 and
                         stats.get('failures',0)==0 and stats.get('errors',0)==0 and
                         stats.get('skipped',0)==0 and not missing)

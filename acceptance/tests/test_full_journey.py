@@ -22,7 +22,7 @@ def test_full_human_browser_design_approve_download_modify(page,base_url,api,evi
     page.get_by_test_id('layer-number').fill('100')
     page.get_by_test_id('layer-number').press('Enter')
     page.get_by_test_id('cell-1-1').click()
-    expect(page.get_by_test_id('save-status')).to_contain_text('Saved')
+    expect(page.get_by_test_id('save-status')).to_contain_text('Saved',timeout=45000)
     page.screenshot(path=str(evidence_dir/'screenshots/18-letter-paper.png'),full_page=True)
     page.get_by_test_id('approve').click()
     expect(page.get_by_test_id('approval-status')).to_contain_text('Approved')
@@ -48,7 +48,7 @@ def test_full_human_browser_design_approve_download_modify(page,base_url,api,evi
     page.get_by_test_id('layer-number').fill('100')
     page.get_by_test_id('layer-number').press('Enter')
     page.get_by_test_id('cell-2-1').click()
-    expect(page.get_by_test_id('save-status')).to_contain_text('Saved')
+    expect(page.get_by_test_id('save-status')).to_contain_text('Saved',timeout=45000)
     expect(page.get_by_test_id('approval-status')).to_contain_text('Draft')
     # The approved source is immutable; subsequent drafts do not change that PDF or manifest.
     project_id=page.url.split('/projects/')[1].split('?')[0]

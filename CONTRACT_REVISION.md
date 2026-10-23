@@ -137,3 +137,21 @@ The user explicitly directed all users' projects to appear in a public paginated
 The user further requested public browsing with signup offers for editing and printable plans, separate starter/user sections, starter-first home content and Start from scratch last, with no 8 x 10 hero graphic. Sky Islands playground and Suspended Courtyard replace the arch/pavilion geometries. Legacy example IDs remain stable for saved links and acceptance API compatibility. Sparse starter layers intentionally demonstrate floating pieces.
 
 User creation gallery previews now use persisted PNG snapshots derived from authoritative occupancy. Saved document hashes identify cached files; edits generate new previews. Existing documents are rendered once on first request. Catalog/Explore/My projects do not create WebGL contexts. Explorer Fly and Orbit accept two-finger pan and pinch; touch cancellation and multitouch never select cells.
+
+## Delayed autosave (user direction, 2026-10-23)
+
+The user explicitly replaced fast autosave with a visible 30-second countdown.
+Background saves occur at most every 30 seconds and wait until there is no active
+drawing stroke and editing has paused for two seconds. Edits during a pending
+request remain dirty and wait a full interval before another background save.
+After saving, a fresh countdown checks for changes; if none exist at zero, the
+editor stays Saved until another edit. Explicit Ctrl+S, approval, draft download,
+internal navigation and logout still flush pending edits immediately.
+
+The former 5/12-second acceptance save waits contradict the requested 30-second
+delay. Only those save-status waits are increased to 45 seconds; assertions,
+fixtures, geometry, account isolation and approval checks remain unchanged.
+The prior integrity registry is archived in
+`.lab/contract-history/autosave-before-20261023-INTEGRITY.json`; the registry now
+records the three changed browser test files. Extended save-race checks likewise
+allow the real interval. No runtime test shortcuts or accelerated timers are used.

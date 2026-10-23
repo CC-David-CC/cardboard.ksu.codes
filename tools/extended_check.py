@@ -227,23 +227,23 @@ def main():
                 else: route.continue_()
             page.route('**/api/projects/'+ring_project['id'],delayed_save)
             page.get_by_test_id('cell-0-11').click()
-            expect(page.get_by_test_id('save-status')).to_contain_text('Saving')
+            expect(page.get_by_test_id('save-status')).to_contain_text('Saving',timeout=45000)
             until=time.monotonic()+3
             while not pending and time.monotonic()<until: page.wait_for_timeout(25)
             assert pending, 'Expected a real autosave PUT to hold'
             page.get_by_test_id('cell-1-11').click()
             pending[0][0].fulfill(response=pending[0][1])
-            expect(page.get_by_test_id('save-status')).to_have_text('Saved',timeout=10000)
+            expect(page.get_by_test_id('save-status')).to_have_text('Saved',timeout=45000)
             saved=api.get(ring_path).json()
             assert [0,11] in saved['document']['layers']['0'] and [1,11] in saved['document']['layers']['0']
             # A second click removes without selecting an erase tool.
             page.get_by_test_id('cell-1-11').click()
             expect(page.get_by_test_id('cell-1-11')).to_have_attribute('aria-pressed','false')
-            expect(page.get_by_test_id('save-status')).to_have_text('Saved')
+            expect(page.get_by_test_id('save-status')).to_have_text('Saved',timeout=45000)
             assert [1,11] not in api.get(ring_path).json()['document']['layers']['0']
             page.locator('.builder').get_by_test_id('undo').click()
             expect(page.get_by_test_id('cell-1-11')).to_have_attribute('aria-pressed','true')
-            expect(page.get_by_test_id('save-status')).to_have_text('Saved')
+            expect(page.get_by_test_id('save-status')).to_have_text('Saved',timeout=45000)
             assert page.get_by_test_id('save').count()==0
             page.screenshot(path=str(report/'screenshots/19-autosave.png'),full_page=True)
             facts['autosave_inflight_preserves_edits']=True

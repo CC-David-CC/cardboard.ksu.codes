@@ -1,0 +1,18 @@
+{
+  "fixtures/asymmetric.json": "280f9849d643200ffc1c5ffbe82bd7895396de0291cde72775c6de5ce7dcf4d6",
+  "fixtures/duplicate.json": "d9d71e2dea14e17c6bcbad111c451a625380bc8982a8c40915d947992baa7ffd",
+  "fixtures/empty.json": "c61720e25178ba5f744457f9708b053b42a2387de812edf13224f2ffd3314a7a",
+  "fixtures/floating.json": "419d507a0377e216462fb5f278d2b48b744aa2eb41e8fe9ca00d41028af32bf6",
+  "fixtures/invalid_bool.json": "2b941a1e1fa48d83eb1738c47ea1e895a1c6d176f1d7d86be9bbf0855177efe6",
+  "fixtures/invalid_layer_key.json": "6c1f5dd18b4ee4454b2eed77a18a003b228fed42022b2638ebe4f05c406e69d5",
+  "fixtures/invalid_xy.json": "a47127b2ead9e9e8123cd0d404d496656c40d2607c79a2dde67c2a6b9299a18c",
+  "fixtures/invalid_z.json": "9021411b8c91b5002eb75ac6f98551c0578df53e56efd01d5138df53728fd998",
+  "fixtures/repeat.json": "63d14ea3bc6ca84213c46b6c2cbe3137c7515c5333dd3a2f718fef42e112981a",
+  "requirements-test.txt": "e9c7aeb4c752a7cb6aa7d3d089977e44a98766f299c9a0e833dd94f68038211c",
+  "tests/conftest.py": "b3e072458c996b1d2792e239f2157c2e90bea87e7ac06c30b70f9bf9d74d1e6f",
+  "tests/test_accounts.py": "5b05bbb756b24a34372fe024e46ded7803ae0b9748684d44d75a00845033a8b9",
+  "tests/test_api.py": "28d3afd37a1c448c98b1a1029815b9359aa118f3dff1a0fee6eca2b0a921bbd1",
+  "tests/test_browser.py": "c3a3aae364ed36761c96213aec53899722594e3ac5cbd3e011aeeb0e03dd94af",
+  "tests/test_full_journey.py": "73ab10acc1f56a92cde81a5fea380bd055e83e227c4dc4c06acd86444f6d0f1a",
+  "tests/test_pdf_bundle.py": "8615e2bdd3bd801b0d9b27daca7b80ee6a8c730b86ae9644a7590ce191f9405d"
+}
