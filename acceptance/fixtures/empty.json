@@ -1,0 +1,17 @@
+{
+  "document": {
+    "name": "Empty Study",
+    "tile_size_um": 12700,
+    "thickness_um": 3000,
+    "width_cells": 24,
+    "depth_cells": 24,
+    "layers": {}
+  },
+  "expected": {
+    "valid": true,
+    "total_tiles": 0,
+    "bounding_height_um": 0,
+    "by_layer": {},
+    "total_pieces": 0
+  }
+}

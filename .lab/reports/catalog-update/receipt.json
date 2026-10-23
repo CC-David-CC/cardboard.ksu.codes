@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "browser": "Chromium",
+  "checks": [
+    "guest signup offers",
+    "starter/user segmentation",
+    "attribution",
+    "pagination",
+    "cancel and confirm removal",
+    "removal persistence",
+    "stored PNG previews without WebGL",
+    "Fly and Orbit two-finger gestures",
+    "multiple camera views",
+    "PDF output"
+  ],
+  "production_tests": 38,
+  "independent_tests": 44,
+  "full_report": "../20261023T025854Z",
+  "hardware_touchscreen_tested": false
+}

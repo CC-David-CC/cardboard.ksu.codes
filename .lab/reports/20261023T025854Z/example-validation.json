@@ -1,0 +1,90 @@
+[
+  {
+    "example": "gable-house",
+    "layers": 59,
+    "pieces": 123,
+    "unique_templates": 12,
+    "cut_pages": 12,
+    "print_quantities": {
+      "T01": 5,
+      "T02": 13,
+      "T03": 9,
+      "T04": 2,
+      "T05": 10,
+      "T06": 3,
+      "T07": 3,
+      "T08": 3,
+      "T09": 3,
+      "T10": 3,
+      "T11": 3,
+      "T12": 2
+    },
+    "pages": 28,
+    "sha256": "a5e4a7280100134f720af026dc715bd5ae822de785c82feab552917046c8beb4",
+    "media_box_pt": [
+      612,
+      792
+    ],
+    "reconstructed_boundary_length_pt": 168696.0,
+    "physical_edges_match_occupancy": true,
+    "cell_side_pt": 36
+  },
+  {
+    "example": "wandering-arch",
+    "layers": 20,
+    "pieces": 20,
+    "unique_templates": 12,
+    "cut_pages": 12,
+    "print_quantities": {
+      "T01": 3,
+      "T02": 1,
+      "T03": 1,
+      "T04": 1,
+      "T05": 3,
+      "T06": 1,
+      "T07": 1,
+      "T08": 1,
+      "T09": 3,
+      "T10": 3,
+      "T11": 1,
+      "T12": 1
+    },
+    "pages": 27,
+    "sha256": "5ad3fb42d322235fb459bf6ccd30bd2197862e45e350fa88a4e8022ee01cacc5",
+    "media_box_pt": [
+      612,
+      792
+    ],
+    "reconstructed_boundary_length_pt": 17352.0,
+    "physical_edges_match_occupancy": true,
+    "cell_side_pt": 36
+  },
+  {
+    "example": "future-shock",
+    "layers": 74,
+    "pieces": 86,
+    "unique_templates": 10,
+    "cut_pages": 10,
+    "print_quantities": {
+      "T01": 4,
+      "T02": 24,
+      "T03": 2,
+      "T04": 2,
+      "T05": 12,
+      "T06": 2,
+      "T07": 12,
+      "T08": 2,
+      "T09": 12,
+      "T10": 2
+    },
+    "pages": 25,
+    "sha256": "76c7f5238bb454e2ac3b2384c51e0c4b58d3a5ec312d11168e70b39428cc528c",
+    "media_box_pt": [
+      612,
+      792
+    ],
+    "reconstructed_boundary_length_pt": 75024.0,
+    "physical_edges_match_occupancy": true,
+    "cell_side_pt": 36
+  }
+]

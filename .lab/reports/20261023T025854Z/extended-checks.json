@@ -1,0 +1,625 @@
+{
+  "status": "PASS",
+  "external_requests": [],
+  "page_errors": [],
+  "pdfs": {
+    "plans": {
+      "pages": 10,
+      "cut_pages": 4,
+      "physical_pieces": 4,
+      "unique_templates": 4,
+      "vector_cut_sections": 4,
+      "builder_cell_side_pt": 36,
+      "media_box_pt": [
+        612,
+        792
+      ],
+      "render_dpi": 180
+    },
+    "dense-plans": {
+      "pages": 7,
+      "cut_pages": 4,
+      "physical_pieces": 1,
+      "unique_templates": 1,
+      "vector_cut_sections": 4,
+      "builder_cell_side_pt": 36,
+      "media_box_pt": [
+        612,
+        792
+      ],
+      "render_dpi": 180
+    },
+    "repeated-plans": {
+      "pages": 6,
+      "cut_pages": 2,
+      "physical_pieces": 3,
+      "unique_templates": 2,
+      "vector_cut_sections": 2,
+      "builder_cell_side_pt": 36,
+      "media_box_pt": [
+        612,
+        792
+      ],
+      "render_dpi": 180
+    },
+    "gable-house": {
+      "pages": 28,
+      "rendered_pages": 28,
+      "all_page_render_dpi": 72,
+      "media_box_pt": [
+        612,
+        792
+      ],
+      "approved_browser_bundle": "gable-house-bundle.zip"
+    },
+    "wandering-arch": {
+      "pages": 27,
+      "rendered_pages": 27,
+      "all_page_render_dpi": 72,
+      "media_box_pt": [
+        612,
+        792
+      ],
+      "approved_browser_bundle": "wandering-arch-bundle.zip"
+    },
+    "future-shock": {
+      "pages": 25,
+      "rendered_pages": 25,
+      "all_page_render_dpi": 72,
+      "media_box_pt": [
+        612,
+        792
+      ],
+      "approved_browser_bundle": "future-shock-bundle.zip"
+    }
+  },
+  "approved_manifest": {
+    "source_revision": 1,
+    "source_sha256": "388d773943e8552ab9bb69a8e70019b0c21d086d04b08155329b763bc6b59a60",
+    "total_tiles": 8,
+    "bounding_height_um": 303000,
+    "footprint_width_um": 304800,
+    "footprint_depth_um": 304800,
+    "tile_size_um": 12700,
+    "thickness_um": 3000,
+    "by_layer": {
+      "0": 4,
+      "5": 1,
+      "20": 2,
+      "100": 1
+    },
+    "fabrication": "connected-layer-pieces-v1",
+    "total_pieces": 4,
+    "by_layer_pieces": {
+      "0": 1,
+      "5": 1,
+      "20": 1,
+      "100": 1
+    },
+    "pieces": [
+      {
+        "id": "L0-P1",
+        "layer": 0,
+        "cell_count": 4,
+        "bounds_cells": [
+          2,
+          2,
+          5,
+          4
+        ],
+        "contours": [
+          [
+            [
+              2,
+              2
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        ],
+        "hole_count": 0
+      },
+      {
+        "id": "L5-P1",
+        "layer": 5,
+        "cell_count": 1,
+        "bounds_cells": [
+          8,
+          8,
+          9,
+          9
+        ],
+        "contours": [
+          [
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              8,
+              9
+            ]
+          ]
+        ],
+        "hole_count": 0
+      },
+      {
+        "id": "L20-P1",
+        "layer": 20,
+        "cell_count": 2,
+        "bounds_cells": [
+          10,
+          7,
+          12,
+          8
+        ],
+        "contours": [
+          [
+            [
+              10,
+              7
+            ],
+            [
+              12,
+              7
+            ],
+            [
+              12,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ]
+        ],
+        "hole_count": 0
+      },
+      {
+        "id": "L100-P1",
+        "layer": 100,
+        "cell_count": 1,
+        "bounds_cells": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "contours": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "hole_count": 0
+      }
+    ],
+    "cut_template_format": "identical-layer-patterns-v1",
+    "total_cut_templates": 4,
+    "cut_templates": [
+      {
+        "id": "T01",
+        "layers": [
+          0
+        ],
+        "copies": 1,
+        "representative_layer": 0,
+        "cell_count_per_copy": 4,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          2,
+          2,
+          5,
+          4
+        ],
+        "physical_piece_ids": [
+          "L0-P1"
+        ]
+      },
+      {
+        "id": "T02",
+        "layers": [
+          5
+        ],
+        "copies": 1,
+        "representative_layer": 5,
+        "cell_count_per_copy": 1,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          8,
+          8,
+          9,
+          9
+        ],
+        "physical_piece_ids": [
+          "L5-P1"
+        ]
+      },
+      {
+        "id": "T03",
+        "layers": [
+          20
+        ],
+        "copies": 1,
+        "representative_layer": 20,
+        "cell_count_per_copy": 2,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          10,
+          7,
+          12,
+          8
+        ],
+        "physical_piece_ids": [
+          "L20-P1"
+        ]
+      },
+      {
+        "id": "T04",
+        "layers": [
+          100
+        ],
+        "copies": 1,
+        "representative_layer": 100,
+        "cell_count_per_copy": 1,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "physical_piece_ids": [
+          "L100-P1"
+        ]
+      }
+    ]
+  },
+  "draft_after_edit": {
+    "source_revision": 2,
+    "source_sha256": "8c7b6c5ece980eb87ac36088e32d126bb133407398005fa62ce57cc556906874",
+    "total_tiles": 9,
+    "bounding_height_um": 303000,
+    "footprint_width_um": 304800,
+    "footprint_depth_um": 304800,
+    "tile_size_um": 12700,
+    "thickness_um": 3000,
+    "by_layer": {
+      "0": 4,
+      "5": 1,
+      "20": 2,
+      "100": 2
+    },
+    "fabrication": "connected-layer-pieces-v1",
+    "total_pieces": 4,
+    "by_layer_pieces": {
+      "0": 1,
+      "5": 1,
+      "20": 1,
+      "100": 1
+    },
+    "pieces": [
+      {
+        "id": "L0-P1",
+        "layer": 0,
+        "cell_count": 4,
+        "bounds_cells": [
+          2,
+          2,
+          5,
+          4
+        ],
+        "contours": [
+          [
+            [
+              2,
+              2
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        ],
+        "hole_count": 0
+      },
+      {
+        "id": "L5-P1",
+        "layer": 5,
+        "cell_count": 1,
+        "bounds_cells": [
+          8,
+          8,
+          9,
+          9
+        ],
+        "contours": [
+          [
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              8,
+              9
+            ]
+          ]
+        ],
+        "hole_count": 0
+      },
+      {
+        "id": "L20-P1",
+        "layer": 20,
+        "cell_count": 2,
+        "bounds_cells": [
+          10,
+          7,
+          12,
+          8
+        ],
+        "contours": [
+          [
+            [
+              10,
+              7
+            ],
+            [
+              12,
+              7
+            ],
+            [
+              12,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ]
+        ],
+        "hole_count": 0
+      },
+      {
+        "id": "L100-P1",
+        "layer": 100,
+        "cell_count": 2,
+        "bounds_cells": [
+          1,
+          1,
+          3,
+          2
+        ],
+        "contours": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "hole_count": 0
+      }
+    ],
+    "cut_template_format": "identical-layer-patterns-v1",
+    "total_cut_templates": 4,
+    "cut_templates": [
+      {
+        "id": "T01",
+        "layers": [
+          0
+        ],
+        "copies": 1,
+        "representative_layer": 0,
+        "cell_count_per_copy": 4,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          2,
+          2,
+          5,
+          4
+        ],
+        "physical_piece_ids": [
+          "L0-P1"
+        ]
+      },
+      {
+        "id": "T02",
+        "layers": [
+          5
+        ],
+        "copies": 1,
+        "representative_layer": 5,
+        "cell_count_per_copy": 1,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          8,
+          8,
+          9,
+          9
+        ],
+        "physical_piece_ids": [
+          "L5-P1"
+        ]
+      },
+      {
+        "id": "T03",
+        "layers": [
+          20
+        ],
+        "copies": 1,
+        "representative_layer": 20,
+        "cell_count_per_copy": 2,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          10,
+          7,
+          12,
+          8
+        ],
+        "physical_piece_ids": [
+          "L20-P1"
+        ]
+      },
+      {
+        "id": "T04",
+        "layers": [
+          100
+        ],
+        "copies": 1,
+        "representative_layer": 100,
+        "cell_count_per_copy": 2,
+        "pieces_per_copy": 1,
+        "bounds_cells": [
+          1,
+          1,
+          3,
+          2
+        ],
+        "physical_piece_ids": [
+          "L100-P1"
+        ]
+      }
+    ]
+  },
+  "approved_pdf_identical_after_edit": true,
+  "bundle_members": [
+    "project.json",
+    "manifest.json",
+    "plans.pdf",
+    "README.txt"
+  ],
+  "home_static_previews": {
+    "status": "PASS",
+    "webgl_available": false,
+    "webgl_attempts": 0,
+    "three_js_requested": false,
+    "png_files_match_disk": true,
+    "conditional_requests_return_304": true,
+    "images": [
+      {
+        "url": "http://127.0.0.1:55983/static/previews/gable-house.png",
+        "width": 720,
+        "height": 480,
+        "bytes": 80345,
+        "etag": "\"0d59f2df59c3c31d665ff91ddd00de39\""
+      },
+      {
+        "url": "http://127.0.0.1:55983/static/previews/wandering-arch.png",
+        "width": 720,
+        "height": 480,
+        "bytes": 28544,
+        "etag": "\"264a68ba5f2634cec7a17e40b892ccc7\""
+      },
+      {
+        "url": "http://127.0.0.1:55983/static/previews/future-shock.png",
+        "width": 720,
+        "height": 480,
+        "bytes": 51684,
+        "etag": "\"3098b99d93610437b69538e8b9ccb02c\""
+      }
+    ],
+    "page_errors": []
+  },
+  "builder_connectivity_checks": [
+    1,
+    2,
+    1
+  ],
+  "webgl_renderer": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "orbit_pixel_change": true,
+  "pan_pixel_change": true,
+  "zoom_pixel_change": true,
+  "raycast_selection": "Selected: X 17, Y 2, layer 30",
+  "hole_project": {
+    "builder_cells": 20,
+    "physical_pieces": 4,
+    "holes": 1,
+    "pdf_pages": 7
+  },
+  "autosave_inflight_preserves_edits": true,
+  "click_again_removes_and_undo_restores": true,
+  "example_pages_rendered": 80,
+  "large_project_concurrency": {
+    "users": 10,
+    "updates": 50,
+    "builder_cells_per_project": 5110,
+    "occupied_layers": 59,
+    "errors": 0
+  }
+}

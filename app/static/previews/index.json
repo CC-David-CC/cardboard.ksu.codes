@@ -1,0 +1,20 @@
+{
+  "gable-house": {
+    "document_sha256": "a5e4a7280100134f720af026dc715bd5ae822de785c82feab552917046c8beb4",
+    "png_sha256": "821151e27ee1a4a5100fe8f2fad58f332cbd33cef064633b0a5898822289fcbc",
+    "width": 720,
+    "height": 480
+  },
+  "wandering-arch": {
+    "document_sha256": "5ad3fb42d322235fb459bf6ccd30bd2197862e45e350fa88a4e8022ee01cacc5",
+    "png_sha256": "ba8b9c8f63902f1058e1b01772a422fc1e290561d23a4414dcdb30104d30cef8",
+    "width": 720,
+    "height": 480
+  },
+  "future-shock": {
+    "document_sha256": "76c7f5238bb454e2ac3b2384c51e0c4b58d3a5ec312d11168e70b39428cc528c",
+    "png_sha256": "25a7295894ccba8a2d48a72fb19c30cce4912825211f019ef48ea09a7a78a89d",
+    "width": 720,
+    "height": 480
+  }
+}

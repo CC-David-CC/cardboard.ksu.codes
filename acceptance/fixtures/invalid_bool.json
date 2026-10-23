@@ -1,0 +1,20 @@
+{
+  "document": {
+    "name": "Boolean Coordinate",
+    "tile_size_um": 12700,
+    "thickness_um": 3000,
+    "width_cells": 24,
+    "depth_cells": 24,
+    "layers": {
+      "0": [
+        [
+          true,
+          4
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "valid": false
+  }
+}

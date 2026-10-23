@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.venv/
+project-data/
+.handoff/
+*.sqlite3
+*.sqlite3-*
+.lab/*
+!.lab/contract-history/
+!.lab/reports/
+.lab/reports/*
+!.lab/reports/20261023T025854Z/
+!.lab/reports/catalog-update/

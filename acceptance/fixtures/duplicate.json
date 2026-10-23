@@ -1,0 +1,24 @@
+{
+  "document": {
+    "name": "Duplicate Cell",
+    "tile_size_um": 12700,
+    "thickness_um": 3000,
+    "width_cells": 24,
+    "depth_cells": 24,
+    "layers": {
+      "0": [
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "valid": false
+  }
+}
