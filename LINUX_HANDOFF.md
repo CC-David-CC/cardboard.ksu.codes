@@ -1,3 +1,27 @@
+# Linux production handoff
+
+Linux hosting is now the sole target. The Windows server was temporary and has
+been stopped. The application has passed Linux validation on box-webhost:
+44 independent acceptance + 38 production tests, no failures/errors/skips;
+extended Chromium/PDF/offline/concurrency checks passed. Proof is retained in
+`.lab/reports/20261023T034240Z/`.
+
+See README.md for use/test instructions and deploy/STORAGE.md for the recorded
+source, release, SQLite, preview-cache and backup paths. Source of record is
+`dflanag3@box-git:/srv/data/git/cardboard.ksu.codes.git`, branch main.
+
+The live service uses a fresh Linux runtime and persistent state under
+`/var/lib/cardboard-studio`. Do not transfer Windows virtual environments or
+browser binaries, replace the live database during a code deployment, or assume
+Git contains accounts/projects. Initial data was transferred privately using
+SQLite's consistent backup API and integrity checked. The old Windows reports
+remain historical evidence.
+
+The prior laptop-transfer guide follows for historical reference only; production
+operation follows deploy/STORAGE.md and the box-webhost managed controller.
+
+---
+
 # Cardboard Studio - Linux handoff
 
 Linux is the target platform going forward. This guide supersedes the old

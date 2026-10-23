@@ -43,3 +43,7 @@ copying Windows runtimes. Prior Windows proof is historical, not a Linux pass.
 Run the unchanged independent suite and complete browser/PDF checks on Linux
 before claiming platform validation. The user requested the Windows server be
 stopped; do not restart it unless subsequently requested.
+
+## Linux production hosting (latest direction)
+
+The sole target is now Linux hosting at cardboard.ksu.codes on box-webhost; Windows was temporary. Keep the Windows localhost server stopped. Use the box-git source repository and the managed box-webhost deployment controller. Persistent accounts/projects/previews live outside releases at /var/lib/cardboard-studio; do not put them in Git or overwrite them during app updates. See deploy/STORAGE.md for the complete storage map and deployment workflow. Linux proof is .lab/reports/20261023T034240Z: 44 acceptance + 38 production, no failures/errors/skips, extended checks PASS. Preserve the original independent criteria.

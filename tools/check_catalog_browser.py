@@ -3,7 +3,7 @@ import os, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'.lab/reports/catalog-update'
+OUT=Path(os.environ.get('CARDBOARD_CATALOG_EVIDENCE_DIR', ROOT/'.lab/reports/catalog-update'))
 OUT.mkdir(parents=True,exist_ok=True)
 with socket.socket() as s:
     s.bind(('127.0.0.1',0)); port=s.getsockname()[1]

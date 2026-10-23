@@ -22,7 +22,6 @@ def prepare(host, output):
     originals = {name: (host / 'ops' / name).read_bytes()
                  for name in ['common.py', 'webctl.py', 'production-smoke.py']}
     common = originals['common.py'].decode()
-    common = replace_once(common, "    seen = {k: set()", "    seen = {k: set()")
     common = replace_once(common, "        for k in seen:\n", "        if 'cardboard_studio' in s and (type(s['cardboard_studio']) is not bool or s['domain'] != 'cardboard.ksu.codes'):\n            raise ValueError('cardboard_studio must be a boolean on its exact hostname')\n        for k in seen:\n")
     common = replace_once(common, "        lines.append('')\n    return '\\n'.join(lines)", "        if 'cardboard_studio' in s: lines.append('cardboard_studio = '+str(s['cardboard_studio']).lower())\n        lines.append('')\n    return '\\n'.join(lines)")
     common = replace_once(common, 'def unit(s):\n', "def unit(s):\n    if s.get('cardboard_studio'):\n        from cardboard_hosting import unit as cardboard_unit\n        return cardboard_unit(s)\n")

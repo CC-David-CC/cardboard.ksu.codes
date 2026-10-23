@@ -11,3 +11,6 @@ project-data/
 .lab/reports/*
 !.lab/reports/20261023T025854Z/
 !.lab/reports/catalog-update/
+
+!.lab/reports/20261023T034240Z/
+!.lab/reports/linux-public-launch/
