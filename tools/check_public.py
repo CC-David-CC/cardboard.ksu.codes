@@ -42,14 +42,16 @@ def main():
             page.goto(BASE + '/signup')
             page.get_by_test_id('auth-username').fill(username)
             page.get_by_test_id('auth-password').fill(password)
+            report['cleanup_account'] = {'id': None, 'username': username}
+            (OUT / 'public-check.json').write_text(json.dumps(report, indent=2))
             with page.expect_response('**/api/auth/signup') as created:
                 page.get_by_test_id('auth-submit').click()
             response = created.value
             assert response.status == 201
-            account = response.json()
+            expect(page).to_have_url(BASE + '/my-projects')
+            account = page.request.get(BASE + '/api/auth/me').json()['user']
             report['cleanup_account'] = {'id': account['id'], 'username': username}
             (OUT / 'public-check.json').write_text(json.dumps(report, indent=2))
-            expect(page).to_have_url(BASE + '/my-projects')
             session = next(c for c in page.context.cookies() if c['name'] == 'studio_session')
             assert session['secure'] and session['httpOnly'] and session['sameSite'] == 'Lax'
             report['session_cookie'] = {'secure': True, 'httpOnly': True, 'sameSite': 'Lax'}

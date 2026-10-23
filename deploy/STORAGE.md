@@ -39,6 +39,10 @@ stopping the temporary Windows server. The Linux copy passed `integrity_check`.
 Never replace this database during application upgrades or rollbacks. Do not
 copy only the main SQLite file while the service is writing; use SQLite's backup
 API, or stop the service and copy the complete data directory with sidecars.
+Run online SQLite maintenance as `site-cardboard-ksu-codes` so new WAL/SHM files
+retain service ownership. Root transfer/check connections must be closed before
+starting the service. `/api/health` probes an empty write transaction and returns
+503 when project storage cannot be written.
 
 Deployment backups are private local snapshots, not a scheduled/off-host backup
 service. The initial transfer snapshot is historical; the database under

@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 import io
 import json
 import os
+import sqlite3
 from pathlib import Path
 import zipfile
 
@@ -143,7 +144,14 @@ async def invalid(request, exc):
 
 
 @router.get('/api/health')
-def health():
+def health(store=Depends(database)):
+    try:
+        # An empty write transaction checks SQLite/WAL permissions without
+        # changing accounts or projects, then releases the lock immediately.
+        with store.connection(write=True):
+            pass
+    except sqlite3.Error as error:
+        raise HTTPException(503, 'Project storage is not writable') from error
     return {'status': 'ok'}
 
 

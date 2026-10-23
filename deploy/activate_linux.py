@@ -4,6 +4,7 @@ Explicitly authorized operator action. Run as root on box-webhost only after
 prepare_hosting.py and a successful Linux tools/verify.py. Does not edit DNS.
 """
 import argparse
+from contextlib import closing
 import fcntl
 import hashlib
 import importlib
@@ -97,12 +98,12 @@ def activate(candidate, verification, expected_commit):
             database = DATA / 'studio.sqlite3'
             incoming = Path('/home/dflanag3/.local/share/cardboard-transfer/studio.sqlite3')
             if not database.exists():
-                with sqlite3.connect(incoming.as_uri() + '?mode=ro', uri=True) as src, sqlite3.connect(database) as dst:
+                with closing(sqlite3.connect(incoming.as_uri() + '?mode=ro', uri=True)) as src, closing(sqlite3.connect(database)) as dst:
                     src.backup(dst)
                     assert dst.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
                 os.chown(database, account.pw_uid, account.pw_gid)
                 os.chmod(database, 0o600)
-            with sqlite3.connect(database.as_uri() + '?mode=ro', uri=True) as db:
+            with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
                 assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
                 report['preserved_accounts'] = db.execute('SELECT count(*) FROM users').fetchone()[0]
                 report['preserved_projects'] = db.execute('SELECT count(*) FROM projects').fetchone()[0]
