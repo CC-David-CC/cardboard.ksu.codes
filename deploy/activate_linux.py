@@ -47,6 +47,10 @@ def activate(candidate, verification, expected_commit):
         raise RuntimeError('Checkout commit differs from reviewed activation input')
     if subprocess.check_output(git + ['status', '--porcelain'], text=True).strip():
         raise RuntimeError('Preserve and reconcile dirty source before deployment')
+    inventory = json.loads((verification / 'source-inventory.json').read_text())
+    for name, expected in inventory.items():
+        if name.startswith('app/') and sha(source / name) != expected:
+            raise RuntimeError('Application differs from the Linux-verified bytes: ' + name)
     with (HOST / '.controller.lock').open('a') as controller_lock:
         fcntl.flock(controller_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if w.current_mode() != 'production':
