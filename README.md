@@ -1,33 +1,121 @@
+<div align="center">
+
 # Cardboard Studio
 
-Cardboard Studio is a Linux-hosted workshop for designing layered cardboard
-objects, inspecting them in 3D, and downloading actual-size fabrication plans.
-The production hostname is **https://cardboard.ksu.codes**.
+### Draw a layer. Explore the shape. Print something you can make.
 
-Python 3.11-3.13 / FastAPI / SQLite / ReportLab / plain JavaScript / locally
-vendored Three.js. No Node runtime, Docker, cloud database or external AI service
-is required. Assets and application functionality work without runtime internet.
+A browser workshop for designing layered cardboard objects, inspecting them in 3D,
+and exporting full-size cutting outlines and assembly plans.
 
-## Production locations
+**[Open the workshop](https://cardboard.ksu.codes)** · **[Run locally](#run-locally)** · **[How it works](#how-it-works)** · **[Documentation](#documentation)**
 
-Source: `dflanag3@box-git:/srv/data/git/cardboard.ksu.codes.git`, branch `main`.
-Linux checkout: `/home/dflanag3/webhost-sites/sites/cardboard.ksu.codes`.
-Active release: `/srv/webapps/cardboard.ksu.codes/current`.
-Persistent SQLite and PNG cache: `/var/lib/cardboard-studio/`.
-Service: `web-cardboard-ksu-codes.service`, backend `127.0.0.1:8019`.
+</div>
 
-See [deploy/STORAGE.md](deploy/STORAGE.md) for the complete storage map, backup
-rules and managed deployment workflow. Git contains source and evidence; it does
-not contain accounts, sessions or the live project database. Application updates
-and rollbacks preserve the data directory. Caddy handles HTTPS and redirects;
-only public ports 80/443 are used.
+![Cardboard Studio workbench showing a layer editor alongside isometric, front, and right views of a layered cardboard house](docs/screenshots/workbench.png)
 
-## Linux development and validation
+## From square cells to real cardboard pieces
 
-Use a fresh Linux virtual environment, not a transferred Windows runtime:
+Paint square cells on individual layers. Cardboard Studio turns each edge-connected
+shape into a continuous physical cut piece, preserving its holes and the spaces
+between layers. Inspect the result from several angles, approve a saved revision,
+and download the plans.
+
+- **Draw and revise.** Paint, erase, duplicate layers, undo and redo. Designs autosave,
+  with visible waiting, saving, and saved states.
+- **See three views together.** Isometric, front, and right views stay beside the
+  editor. Open the larger explorer for orbit, fly, fullscreen, and exploded views.
+- **Print at actual size.** Vector PDF templates preserve exterior outlines and holes.
+  Identical layers share a template with a copy count; oversized pieces use registered
+  paper sections.
+- **Keep an approved version.** Approval freezes the saved revision. Later edits create
+  a new draft while its approved PDF and ZIP remain available.
+- **Run your own workshop.** FastAPI, SQLite, and locally bundled Three.js. No Node
+  runtime, hosted database, CDN, telemetry, or external AI service is required by the app.
+
+## Start with an idea
+
+Three built-in studies show different ways to work with layers: a little gable
+house, a floating-island playground, and a suspended courtyard. Copy a study into
+your own library or start with a blank sheet.
+
+![Starter gallery featuring Little gable house, Sky Islands playground, and Suspended Courtyard](docs/screenshots/gallery.png)
+
+## Explore before you cut
+
+The large viewer offers seven camera presets, orbit and fly navigation, and
+All / Single / Through / Exploded layer modes. Desktop keyboard and touch controls
+are available. Floating pieces and empty layers remain part of your design.
+
+![The real Three.js explorer showing the layered gable house](docs/screenshots/explorer.png)
+
+<details>
+<summary>See the exploded layers and a real cut sheet</summary>
+
+![Exploded view separating the house into its individual cardboard layers](docs/screenshots/exploded.png)
+
+![A generated US Letter cut sheet with an actual-size outline and copy quantity](docs/screenshots/cut-sheet.png)
+
+Screenshots were captured from the actual application using the built-in house
+and a disposable local demo account. The cut-sheet image is rendered from the
+application's PDF, not a mockup. Images shown in a browser are previews; print
+the downloaded PDF at **100% / Actual Size** and measure its calibration square.
+
+</details>
+
+## Run locally
+
+Use **Python 3.11–3.13** on Linux. Python 3.12 is used by the managed production
+host. A WebGL-capable browser is required for interactive 3D.
 
 ```bash
+git clone https://github.com/CC-David-CC/cardboard.ksu.codes.git
+cd cardboard.ksu.codes
 python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.lock.txt
+export CARDBOARD_DATA_DIR="$PWD/project-data"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open **http://127.0.0.1:8000**. Browse the starters, then create a local account
+to edit designs and download plans. No email or external account is required.
+Your account and designs belong to this installation. Keep `project-data/`
+outside version control and back it up if you want to preserve your work.
+
+Application assets work offline after dependencies have been installed. Browser
+installation for development checks requires a download as a separate setup step.
+
+## How it works
+
+1. **Choose the material.** New projects default to an 8 × 10-inch footprint,
+   half-inch builder cells, and 3 mm cardboard thickness.
+2. **Draw your layers.** Click or drag to place and remove cells. Navigate empty
+   levels or duplicate a layer; use undo/redo to revise it.
+3. **Inspect the model.** Compare the three simultaneous views, then open the
+   explorer to look inside or separate the layers.
+4. **Review and approve.** Inspect the saved draft and its PDF. Approve the exact
+   revision you intend to make.
+5. **Download and build.** The approved ZIP contains `project.json`, `manifest.json`,
+   `plans.pdf`, and `README.txt`. Print at actual size and check the calibration.
+
+**Model:** integer occupied `(x, y, z)` cells, builder-cell side, and material
+thickness are the authoritative design. Contours and render meshes are derived.
+Edge-connected cells on one level form a single cut piece; diagonal contacts and
+separate layers remain separate. The maximum envelope is 12 inches on each axis.
+
+**Accounts and catalog:** projects use local username/password accounts, with
+Argon2id password hashing and owner-authorized editing, approval, and downloads.
+User designs are listed in the public catalog. Removing a design from your
+personal shelf does not delete it from that catalog. There is no email-based
+password recovery.
+
+**Making limits:** the app does not assess structural stability, infer supports,
+choose physical connections, or compensate for cutting kerf. Plan your assembly
+method and preserve intended air gaps. Printer scaling must be checked physically.
+
+## Development and validation
+
+```bash
 source .venv/bin/activate
 python -m pip install -r requirements.txt -r acceptance/requirements-test.txt
 python -m playwright install --with-deps chromium
@@ -35,87 +123,38 @@ python tools/selfcheck.py
 python tools/verify.py
 ```
 
-The full verifier starts its own isolated loopback server/database and requires
-all 44 independent acceptance and 39 production tests, with no skips. Chromium,
-WebGL, PDF vector checks, offline previews and ten-user concurrency are exercised.
-Evidence is retained under `.lab/reports/<UTC-run>/`. For the additional catalog,
-confirmed removal and two-finger touch checks, run `python tools/check_catalog_browser.py`.
+The verifier starts an isolated local server and disposable SQLite store. It
+exercises the independent acceptance suite, production tests, Chromium/WebGL,
+PDF geometry, approval consistency, autosave, and concurrent users. Reports go
+under `.lab/reports/<UTC-run>/`; it never needs the live site's account database.
 
-Latest Linux proof: `.lab/reports/20261023T041133Z/receipt.json`, **PASS**,
-including real-time 30-second autosave/debounce/race/idle checks.
-Prior Windows reports are historical. Windows was a temporary development host;
-the old localhost server is stopped and is not part of deployment.
-
-For isolated Linux development, choose a separate workspace-local data directory:
+To refresh the README screenshots from a clean demo installation:
 
 ```bash
-export CARDBOARD_DATA_DIR="$PWD/.lab/data/manual-workshop"
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python tools/capture_readme.py
 ```
 
-Production installs the minimal, fully pinned `requirements.lock.txt`; its direct
-runtime dependencies are recorded in `requirements.in`. Production service and
-candidate releases are managed by the existing box-webhost controller.
+## Documentation
 
-## Use
+| Guide | What it covers |
+| --- | --- |
+| [Physical model](docs/MODEL.md) | Coordinates, units, bounds, and revision rules |
+| [API](docs/API.md) | Project, approval, and export contracts |
+| [Browser interaction](docs/UX_AND_BROWSER.md) | Editing, navigation, and accessibility |
+| [PDFs and validation](docs/PDF_AND_VALIDATION.md) | Cut outlines, actual-size printing, and evidence |
+| [Validation matrix](docs/VALIDATION_MATRIX.md) | Independent acceptance criteria |
+| [Operations guide](docs/OPERATIONS.md) | Existing Linux hosting and development notes |
+| [Storage and deployment](deploy/STORAGE.md) | Managed releases and persistent data |
+| [Product revisions](CONTRACT_REVISION.md) | Changes to the original design contract |
 
-- Browse starters and paginated user creations publicly. Designs show project
-  name and username. The built-in starters belong to Cardboard Studio itself:
-  Little gable house, Sky Islands playground and Suspended Courtyard.
-- Sign up or log in with a local username/password; no email is required. Editing
-  and printable plans require an account. Copy a catalog design into your own
-  library to edit it. All user designs are publicly listed; editing, approval and
-  exports require the owner's session.
-- New designs default to 8 x 10 inches, half-inch builder cells and 3 mm cardboard.
-  Click a cell to add/remove it; drag to paint/erase. Use the layer controls to
-  navigate empty levels or duplicate a layer. Undo/Redo retain complete strokes.
-  Edits and names autosave to SQLite at most every 30 seconds, after a two-second
-  editing pause. The editor shows the countdown, Saving, and Saved. A clean timer
-  stops at Saved until another edit. Ctrl+S, approval, downloads and leaving the
-  editor save pending edits immediately. Usernames are case-insensitive and passwords
-  use Argon2id. There is no password recovery/email feature.
-- My projects uses saved isometric PNGs. Its X asks for confirmation naming the
-  project, then removes it from that personal view; geometry and approvals remain
-  stored and the design stays in the public catalog.
-- The default viewer shows Isometric/Front/Right together. Explore in 3D provides
-  fullscreen, all presets, All/Single/Through/Exploded visibility, and Orbit/Fly.
-  Fly: WASD move, Q/E down/up, Z/C turn, drag/arrow keys look. Orbit: drag rotates,
-  right-drag pans, wheel zooms. Touch: one finger looks/rotates; two fingers pan
-  and pinch moves/zooms. Multitouch does not select cells. Hardware touchscreen
-  behavior still benefits from device testing.
-- Review the saved revision and draft PDF, then approve it. Later edits preserve
-  the immutable approved snapshot. Download an approved PDF or ZIP containing
-  exactly project.json, manifest.json, plans.pdf and README.txt.
+`app/` contains the application. `app/static/` contains the interface and
+vendored Three.js. `tests/` and `acceptance/` contain production and independent
+checks. Persistent accounts, sessions, and project databases are not published.
 
-## Geometry and printing
+## License
 
-The only authoritative design is integer occupied `(x,y,z)` cells plus builder
-cell side and cardboard thickness. Edge-connected cells at one level form one
-continuous cut piece; holes remain holes and corner contacts remain separate.
-Floating pieces and disconnected islands are valid. There is no support
-inference, physics, automatic correction, union or mesh slicing.
-
-Every layer template within the default 8 x 10-inch footprint fits one Letter
-cut page at actual size. Identical layers share a template marked with its copy
-count. The calibration square and assembly illustrations use separate pages.
-Custom designs exceeding 8 x 10 inches use registered poster sections that are
-joined as paper before cutting the continuous physical piece.
-
-Print at **100% / Actual Size**, disable Fit to Page, and measure the 1-inch
-calibration square. Preserve empty-layer air gaps. Printer accuracy, kerf,
-structural stability and physical connections remain the maker's responsibility.
-
-Gallery PNGs are persisted by canonical document SHA-256. Saved changes prepare
-new images; existing transferred designs render once on first request. Gallery
-pages reuse those files and conditional HTTP requests without Three.js/WebGL.
-The isometric PNG projection may differ in lighting from the interactive viewer.
-
-## Source map
-
-`app/model.py` / `pieces.py`: canonical occupancy and connected cut contours.
-`app/store.py`: SQLite transactions, users, sessions, ownership and approvals.
-`app/plans.py`: vector cut sheets and assembly plans. `app/previews.py`: PNG cache.
-`app/main.py` and `app/static/`: API, accessible editor, gallery and Three.js views.
-`deploy/`: Linux managed-hosting profile and guarded initial activation.
-`acceptance/` and `docs/`: independent criteria; do not weaken them.
-`tests/`: production tests. `CONTRACT_REVISION.md`: authorized product revisions.
+David's License is being drafted for this project and other software by David.
+[Review the current draft](docs/DAVIDS-LICENSE-DRAFT.md). It is not yet adopted;
+the draft is not a grant of permission to administer systems or run workloads.
+Third-party dependencies retain their own licenses, including the
+[Three.js MIT notice](app/static/vendor/LICENSE).
