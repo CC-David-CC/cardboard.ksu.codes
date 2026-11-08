@@ -35,10 +35,9 @@ Playwright's explicitly selected Ubuntu 24.04 Chromium fallback. The supported
 production target remains the existing Linux/Python 3.12 environment. This does
 not establish official Playwright support for Ubuntu 26.04.
 
-## Remaining publication item
+## Publication
 
-David's License is being designed as a reusable custom license. Its discussion
-draft is not an adopted license. Resolve the operative wording before pushing
-this preparation branch to the public GitHub repository. No runtime feature,
-DAO, remote connection, production deployment, or new permission mechanism is
-implemented by these documentation changes.
+The user approved the terms outline and requested the concise Codi License name.
+The adopted text is in the repository-root LICENSE. The public README links to
+it and discloses its network-maintenance and upgrade participation terms.
+GitHub is a public mirror; box-git remains the primary development remote.

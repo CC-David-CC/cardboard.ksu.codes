@@ -153,8 +153,10 @@ checks. Persistent accounts, sessions, and project databases are not published.
 
 ## License
 
-David's License is being drafted for this project and other software by David.
-[Review the current draft](docs/DAVIDS-LICENSE-DRAFT.md). It is not yet adopted;
-the draft is not a grant of permission to administer systems or run workloads.
+[**Codi License 1.0**](LICENSE): preserve attribution, share corresponding source
+for distributed versions and hosted modifications, and accept the network
+maintenance and upgrade participation terms. Read the license before installing
+or using the software. This is a custom license.
+
 Third-party dependencies retain their own licenses, including the
 [Three.js MIT notice](app/static/vendor/LICENSE).
