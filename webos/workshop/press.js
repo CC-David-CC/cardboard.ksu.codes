@@ -226,7 +226,7 @@ export class Press {
       if (job.assembly_labels) {
         const d=p.label.paths.map(line=>'M'+line.join('L')).join(' ');
         draw(svg,'path',{d,class:'assembly-mark','aria-label':p.id,'data-piece':p.id,
-          'stroke-width':focus?job.label_stroke_um:p.label.height_um/11});
+          'stroke-width':Math.max(job.label_stroke_um,p.label.height_um/11)});
       }
     }
     if (!focus) text.textContent=this.scoring?'Choose a piece to enlarge, then pick individual grid edges.':

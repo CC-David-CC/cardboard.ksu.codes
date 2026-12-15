@@ -301,7 +301,7 @@ export class Board {
       const id=`L${this.z}-P${index+1}`;
       for (const p of group) parts.set(String(p),id);
     });
-    if (this.selected) {
+    if (this.selected && this.tool==='select') {
       const id=parts.get(String([this.selected.x,this.selected.y]));
       if (id) $('hint').textContent=`${id} · Layer ${this.z}, piece ${id.split('-P')[1]} · See the PDF placement list.`;
     }
