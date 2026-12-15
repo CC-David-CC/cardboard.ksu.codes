@@ -1,0 +1,26 @@
+# Cardboard Studio in WebOS
+
+## Two platform features to reuse
+
+Source review on 2026-12-15 against WebOS `01f69992619c79bcdb42d89ebec3107f9e349808` and Storage `612c0f485ff3a1710e4587c96bfba679dad82bb4`. Paths below are relative to the WebOS checkout. These are platform contracts. The separate qualification report records what passed on the assembled candidate.
+
+### PostgreSQL can reconstruct an accepted project from app-owned rows
+
+Use `createAppProjectStore` in `assembly/viewer/binary-studio.mjs` with the authenticated workspace's Files client. The signed operations are `project-list`, `project-open` and `project-save`. Pass the UUID and opaque `acceptedRevision` back unchanged. An unchanged save can return the same revision.
+
+In `platform/storage/migrations/postgres/` read the following in order.
+
+* `GENERATED-PROJECTS.md` and `026_generated_projects.psql` explain the registered writer and reader. Each revision pins a codec. `webos_files.revision_bytes` reconstructs and checks its length and SHA-256.
+* `027_codec_normalization.sql` defines `webos_files.write_generated`. It checks the reader's output against submitted facts in the same transaction.
+* `032_app_projects.sql` defines `require_app_project`, `current_app_project`, `list_app_projects`, `open_app_project` and `save_app_project`. The writer runs **before** the Files revision insert. Use a deferred composite foreign key on subject, item and ordinal. The catalog has no Files location. It shares quota and writer locking with Files.
+* Migrations 037–040 cover release and command-only access. Migration 051 calls each app's private cleanup. Migrations 052–053 enforce recovery restrictions. Use the current authenticated actor even for older editions.
+
+Store Cardboard dimensions and occupied cells once per accepted revision. Derive contours, meshes, templates and thumbnails. No second serialized project, My Files copy or SQLite fallback. Keep the canonical approval digest from `app/model.py` separate from the hash of PostgreSQL's actual UTF-8 bytes. The reference fixed-codec wrappers and dispatcher are in `apps/accounting/server/migrations/018_app_projects.psql` and `apps/accounting/server/__init__.py`. Cardboard has no team bindings.
+
+### Signed Files requests can stream private downloads
+
+Use `files.request(operation, {resource: 'cardboard-studio', ...fields}, null, true)`. The fourth argument selects a binary response. See `platform/storage/src/webos_storage/client.mjs`, especially `request`, `#requestCaptured` and `postBinary`. The client authorizes the exact request and verifies length, hash and account validity. It returns `data`, `sha256` and revision metadata.
+
+Register the resource in `scripts/run_development.py`. Derive the owner from the signed principal, authorize the requested edition and generate each export from that single snapshot. Return `webos_storage.http.ReadResponse(fd, size, sha256, binary=True, revision=token)` with a rewound descriptor and bounded output. The handler in `platform/storage/src/webos_storage/http.py` meters the transfer, sends `Cache-Control: no-store`, byte count, digest and revision, and closes the descriptor. The platform binary limit is 128 MiB.
+
+Use the verified bytes for a temporary browser download and revoke the object URL. Keep credentials in the host. No public route, persistent preview folder, share link or public hash URL is needed.

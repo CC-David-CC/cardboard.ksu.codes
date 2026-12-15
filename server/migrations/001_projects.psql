@@ -1,0 +1,116 @@
+BEGIN;
+
+CREATE SCHEMA webos_cardboard;
+REVOKE ALL ON SCHEMA webos_cardboard FROM PUBLIC;
+CREATE TABLE webos_cardboard.design (
+    subject text, item uuid, ordinal bigint,
+    name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100 AND name=btrim(name)
+                              AND name !~ '[[:cntrl:]<>]'),
+    width_cells integer NOT NULL CHECK (width_cells BETWEEN 1 AND 48),
+    depth_cells integer NOT NULL CHECK (depth_cells BETWEEN 1 AND 48),
+    tile_size_um integer NOT NULL CHECK (tile_size_um BETWEEN 6350 AND 304800),
+    thickness_um integer NOT NULL CHECK (thickness_um BETWEEN 1 AND 304800),
+    PRIMARY KEY(subject,item,ordinal),
+    CHECK (width_cells*tile_size_um<=304800 AND depth_cells*tile_size_um<=304800),
+    -- Files verifies the reader's output before inserting its revision.
+    FOREIGN KEY(subject,item,ordinal) REFERENCES webos_files.revision(subject,id,ordinal)
+        DEFERRABLE INITIALLY DEFERRED
+);
+CREATE TABLE webos_cardboard.cell (
+    subject text, item uuid, ordinal bigint,
+    z integer CHECK(z BETWEEN 0 AND 304799),
+    y smallint CHECK(y BETWEEN 0 AND 47),
+    x smallint CHECK(x BETWEEN 0 AND 47),
+    PRIMARY KEY(subject,item,ordinal,z,y,x),
+    FOREIGN KEY(subject,item,ordinal) REFERENCES webos_cardboard.design ON DELETE CASCADE
+);
+ALTER TABLE webos_cardboard.design ENABLE ROW LEVEL SECURITY;
+ALTER TABLE webos_cardboard.cell ENABLE ROW LEVEL SECURITY;
+
+-- Only the migration owner can invoke codec functions. The gateway uses
+-- fixed-codec wrappers below. No extension, team format or exchange grant.
+CREATE FUNCTION webos_cardboard.write_v1(who text, target uuid, edition bigint, doc jsonb)
+RETURNS void LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE d webos_cardboard.design;
+BEGIN
+    IF jsonb_typeof(doc->'layers') IS DISTINCT FROM 'object'
+       OR jsonb_typeof(doc->'name') IS DISTINCT FROM 'string'
+       OR EXISTS (SELECT FROM unnest(ARRAY['width_cells','depth_cells','tile_size_um','thickness_um']) field
+           WHERE jsonb_typeof(doc->field) IS DISTINCT FROM 'number' OR doc->>field !~ '^[1-9][0-9]{0,5}$')
+    THEN RAISE EXCEPTION 'Invalid Cardboard dimensions' USING ERRCODE='22023'; END IF;
+    INSERT INTO webos_cardboard.design VALUES(who,target,edition,doc->>'name',
+        (doc->>'width_cells')::integer,(doc->>'depth_cells')::integer,
+        (doc->>'tile_size_um')::integer,(doc->>'thickness_um')::integer) RETURNING * INTO d;
+    IF EXISTS (SELECT FROM jsonb_each(doc->'layers') l
+               WHERE l.key !~ '^(0|[1-9][0-9]{0,5})$' OR jsonb_typeof(l.value)<>'array')
+    THEN RAISE EXCEPTION 'Invalid layer' USING ERRCODE='22023'; END IF;
+    IF EXISTS (SELECT FROM jsonb_each(doc->'layers') l,
+                  LATERAL jsonb_array_elements(l.value) AS c(pair)
+               WHERE l.key::integer>=304800/d.thickness_um
+                  OR jsonb_typeof(pair)<>'array' OR jsonb_array_length(pair)<>2
+                  OR (pair->0)::text !~ '^[0-9]{1,2}$' OR (pair->1)::text !~ '^[0-9]{1,2}$'
+                  OR (pair->>0)::int>=d.width_cells OR (pair->>1)::int>=d.depth_cells)
+    THEN RAISE EXCEPTION 'Invalid cell' USING ERRCODE='22023'; END IF;
+    INSERT INTO webos_cardboard.cell
+        SELECT who,target,edition,l.key::integer,(pair->>1)::smallint,(pair->>0)::smallint
+        FROM jsonb_each(doc->'layers') l, LATERAL jsonb_array_elements(l.value) AS c(pair);
+    -- Files also checks the full reconstructed JSON object for exact equality.
+EXCEPTION WHEN data_exception OR integrity_constraint_violation THEN
+    RAISE EXCEPTION 'Invalid Cardboard geometry' USING ERRCODE='22023';
+END $$;
+
+CREATE FUNCTION webos_cardboard.read_v1(who text, target uuid, edition bigint)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
+    SELECT jsonb_build_object('name',d.name,'width_cells',d.width_cells,'depth_cells',d.depth_cells,
+        'tile_size_um',d.tile_size_um,'thickness_um',d.thickness_um,'layers',
+        coalesce((SELECT jsonb_object_agg(z,cells) FROM (
+            SELECT z,jsonb_agg(jsonb_build_array(x,y) ORDER BY y,x) AS cells
+            FROM webos_cardboard.cell
+            WHERE (subject,item,ordinal)=(who,target,edition) GROUP BY z
+        ) layers),'{}'::jsonb))
+    FROM webos_cardboard.design d WHERE (d.subject,d.item,d.ordinal)=(who,target,edition)
+$$;
+
+INSERT INTO webos_files.project_codec(codec,app,function_schema,writer,reader)
+    VALUES ('cardboard/1','cardboard-studio','webos_cardboard','write_v1','read_v1');
+
+CREATE FUNCTION webos_cardboard.list_projects(after_id uuid)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint)
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+    SELECT * FROM webos_files.list_app_projects('cardboard/1',after_id)
+$$;
+
+CREATE FUNCTION webos_cardboard.open_project(target uuid,expected text)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint,body bytea)
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+    SELECT * FROM webos_files.open_app_project('cardboard/1',target,expected)
+$$;
+
+CREATE FUNCTION webos_cardboard.save_project(target uuid,project_title text,expected text,body bytea)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE saved record;
+BEGIN
+    IF body IS NULL OR octet_length(body) NOT BETWEEN 1 AND 33554432
+       OR project_title IS DISTINCT FROM (convert_from(body,'UTF8')::jsonb->>'name')
+    THEN RAISE EXCEPTION 'Invalid Cardboard project or title' USING ERRCODE='22023'; END IF;
+    SELECT * INTO STRICT saved FROM webos_files.save_app_project('cardboard/1',target,project_title,expected,body);
+    IF saved.size>33554432 THEN RAISE EXCEPTION 'Project exceeds 32 MiB' USING ERRCODE='22023'; END IF;
+    RETURN QUERY SELECT saved.id,saved.title,saved.revision,saved.digest,saved.size;
+END $$;
+
+CREATE FUNCTION webos_cardboard.retire(who text,target uuid)
+RETURNS text[] LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN
+    DELETE FROM webos_cardboard.design WHERE (subject,item)=(who,target);
+    RETURN '{}'::text[];
+END $$;
+INSERT INTO webos_files.private_project_cleanup(app,function_schema,function_name,capture_full_project)
+    VALUES ('cardboard-studio','webos_cardboard','retire',false);
+
+REVOKE ALL ON ALL TABLES IN SCHEMA webos_cardboard FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA webos_cardboard FROM PUBLIC;
+GRANT USAGE ON SCHEMA webos_cardboard TO :"files_role";
+GRANT EXECUTE ON FUNCTION webos_cardboard.list_projects(uuid), webos_cardboard.open_project(uuid,text),
+    webos_cardboard.save_project(uuid,text,text,bytea) TO :"files_role";
+COMMIT;
