@@ -105,8 +105,8 @@ BEGIN
     DELETE FROM webos_cardboard.design WHERE (subject,item)=(who,target);
     RETURN '{}'::text[];
 END $$;
-INSERT INTO webos_files.private_project_cleanup(app,function_schema,function_name,capture_full_project)
-    VALUES ('cardboard-studio','webos_cardboard','retire',false);
+INSERT INTO webos_files.private_project_cleanup(app,function_schema,function_name)
+    VALUES ('cardboard-studio','webos_cardboard','retire');
 
 REVOKE ALL ON ALL TABLES IN SCHEMA webos_cardboard FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA webos_cardboard FROM PUBLIC;
