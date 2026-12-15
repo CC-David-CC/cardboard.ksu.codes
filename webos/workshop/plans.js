@@ -15,7 +15,7 @@ export class PlanPreview {
     $('plan-fit').onclick=()=>this.page(this.number,1);
     $('plan-page').onchange=()=>{
       const n=$('plan-page').valueAsNumber;
-      if (Number.isInteger(n) && n>=1 && n<=this.book.numPages) this.page(n);
+      if (this.book && Number.isInteger(n) && n>=1 && n<=this.book.numPages) this.page(n);
       else $('plan-page').value=this.number;
     };
     $('plan-page').onkeydown=e=>{ if (e.key==='Enter') e.target.blur(); };
@@ -97,6 +97,7 @@ export class PlanPreview {
   }
   release() {
     ++this.epoch;
+    if ($('plans')?.open) $('plans').close();
     this.resize.disconnect();
     this.rendering?.cancel();
     this.task?.destroy().catch(()=>{});

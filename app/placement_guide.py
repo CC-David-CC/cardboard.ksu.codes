@@ -75,12 +75,16 @@ def guide(c, header, bookmark, manifest, job):
         c.setFillColorRGB(*FAINT)
         c.roundRect(36, y-20, 540, 23, 4, stroke=0, fill=1)
 
+    def counted(n, noun):
+        return f"{n} {noun}" + ("s" if n != 1 else "")
+
     def page():
-        header('ASSEMBLY  /  WHERE EACH PIECE GOES',
-               f"{len(groups)} shapes  |  {job['piece_count']} physical pieces  |  NOT TO SCALE")
+        shapes = counted(len(groups), 'shape')
+        pieces = counted(job['piece_count'], 'physical piece')
+        header('ASSEMBLY  /  WHERE EACH PIECE GOES', f"{shapes}  |  {pieces}  |  NOT TO SCALE")
         text(36, 637, 'Each row is one copy. Match its ID to the sheet maps after this list.', 11, bold=True, ink=GREEN)
         text(36, 619, 'L3-P2 means layer 3, piece 2. Grid X, Y locates the upper-left corner of the piece bounds.', 10)
-        text(36, 603, 'Start at (0, 0) at the front left. Count right for X and down for Y. Stack from layer 0 upward.', 10)
+        text(36, 603, 'Start at (0, 0) in the upper left. Count right for X and down for Y. Stack from layer 0 upward.', 10)
         return 581
 
     bookmark('Placement list')
@@ -101,7 +105,7 @@ def guide(c, header, bookmark, manifest, job):
             text(165, y-12, qty, 10, bold=True, ink=GREEN)
             w, h = part['width_um'], part['height_um']
             text(283, y-12, f'{w/25400:.3f} x {h/25400:.3f} in', 9, ink=MUTED)
-            text(443, y-12, f"{len(part['scores'])} score lines" if part['scores'] else 'No scores', 9, ink=MUTED)
+            text(443, y-12, counted(len(part['scores']), 'score line') if part['scores'] else 'No scores', 9, ink=MUTED)
             scale = min(94/w, 42/h)
             artwork(c, part, scale, 95-(part['x_um']+w/2)*scale,
                     y-50+(part['y_um']+h/2)*scale, show_id=False)
@@ -125,7 +129,7 @@ def guide(c, header, bookmark, manifest, job):
     for sheet in job['sheets']:
         n = sheet['number']
         header(f"ASSEMBLY  /  SHEET MAP  {n} of {len(job['sheets'])}",
-               f"{len(sheet['placements'])} pieces  |  {job['bed']} inches  |  NOT TO SCALE")
+               f"{counted(len(sheet['placements']), 'piece')}  |  {job['bed']} inches  |  NOT TO SCALE")
         text(36, 633, 'Match the black IDs to the placement list. Keep the sheet in this orientation.', 11, bold=True, ink=GREEN)
         text(36, 612, 'Red outlines are cuts. Yellow lines are scores. Zoom in to read small labels.', 10)
         text(36, 593, 'AI includes black marks. Confirm the label layer with the lab before use.' if job['assembly_labels']
