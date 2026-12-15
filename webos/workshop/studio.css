@@ -410,13 +410,7 @@ form button[type=submit]{width:100%;margin-top:15px}
   #sheet-info{min-width:66px;font-size:12px}
   #legend{gap:9px;padding-top:6px}
   #legend span{font-size:11px}
-  #layout .assembly-mark{pointer-events:none;stroke:#000;fill:none;stroke-linejoin:round}
-#mark-key:before{content:'A';color:#000;font-size:13px;font-weight:700}
-#label-options{padding:11px 12px;background:#f0f2e9;border-radius:9px}
-#label-options label{display:flex;align-items:center;gap:9px;font-weight:600;cursor:pointer}
-#label-note{margin-top:5px}
-#preview-plans{min-height:40px;color:var(--green)}
-#score-help{padding:2px 9px 9px}
+  #score-help{padding:2px 9px 9px}
   #downloads button{flex-basis:100%}
   dialog{padding:19px}
   .pair{gap:0 10px}
