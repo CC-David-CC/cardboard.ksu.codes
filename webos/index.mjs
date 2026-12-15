@@ -60,13 +60,40 @@ export function mount(host) {
     discardAt=null;
     for (const listener of changes) listener();
   }
+  // A Files request can still be signing a thumbnail when a student closes
+  // the window and immediately signs out. Stop the queue and let requests
+  // already in progress settle before the host revokes their authority.
+  const previews=new Set();
+  let pause=null;
+  async function finishPreviews() {
+    if (!previews.size) return;
+    let timer;
+    try {
+      // A stalled thumbnail must never lock the student into a session.
+      await Promise.race([Promise.allSettled(previews),new Promise(resolve=>{timer=setTimeout(resolve,1500);})]);
+    } finally { clearTimeout(timer); }
+  }
+  function pauseForClose() {
+    frame.inert=true;
+    if (!pause) {
+      let release;
+      const waiting=new Promise(resolve=>{release=resolve;});
+      pause={waiting,release,drained:finishPreviews()};
+    }
+    return pause.drained;
+  }
+  function resume() {
+    pause?.release();
+    pause=null;
+  }
   const lifecycle={
+    commitClose:pauseForClose,
     snapshot:()=>({revision, dirty:!!workshop?.dirty(), pending:!!workshop?.pending()}),
     subscribe(listener) { changes.add(listener); return ()=>changes.delete(listener); },
     async quiesce() {
       if ((workshop?.dirty() && discardAt!==revision) || workshop?.pending()) throw Error('Finish edits in Cardboard Studio first.');
-      frame.inert=true;
-      return {release:()=>{discardAt=null;frame.inert=false;}};
+      await pauseForClose();
+      return {release:()=>{discardAt=null;frame.inert=false;resume();}};
     }
   };
   function protect(event) {
@@ -78,6 +105,7 @@ export function mount(host) {
   function dispose() {
     if (disposed) return;
     disposed=true;
+    resume();
     window.removeEventListener('beforeunload',protect);
     closePrompt?.();
     workshop?.dispose();
@@ -108,6 +136,19 @@ export function mount(host) {
       throw error;
     }
   }
+  async function binary(operation,fields) {
+    const preview=operation==='project-preview';
+    if (preview && pause) await pause.waiting;
+    const transfer=run(async files=>{
+      const result=await files.request(operation,{...fields,resource},null,true);
+      if (result.acceptedRevision!==fields.expectedRevision) throw Error('Unexpected download revision.');
+      return result.data;
+    });
+    if (!preview) return transfer;
+    previews.add(transfer);
+    try { return await transfer; }
+    finally { previews.delete(transfer); }
+  }
   const ready = (async () => {
     await loaded;
     check();
@@ -117,11 +158,7 @@ export function mount(host) {
       changed,decide,
       valid:check,
       command:(operation,fields={})=>run(files=>files.request(operation,{...fields,resource})),
-      binary:(operation,fields)=>run(async files=>{
-        const result=await files.request(operation,{...fields,resource},null,true);
-        if (result.acceptedRevision!==fields.expectedRevision) throw Error('Unexpected download revision.');
-        return result.data;
-      }),
+      binary,
       list:after => run(files => projects.list(files, after)),
       open:(id, revision) => run(files => projects.open(files, id, revision)),
       save:params => run(files => projects.save(files, params)),
