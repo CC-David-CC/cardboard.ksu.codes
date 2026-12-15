@@ -1,10 +1,7 @@
 from contextlib import asynccontextmanager
-import io
-import json
 import os
 import sqlite3
 from pathlib import Path
-import zipfile
 
 from fastapi import FastAPI, HTTPException, Request, Depends, Query
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -12,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .model import manifest, digest
 from .plans import plans
+from .bundle import bundle as build_bundle
 from .store import Store, SESSION_SECONDS
 from .examples import EXAMPLES
 from .previews import cached as cached_preview
@@ -196,19 +194,7 @@ def get_pdf(id: str, version: str = 'draft', user=Depends(current_user), store=D
 @router.get('/api/projects/{id}/bundle.zip')
 def bundle(id: str, version: str = 'draft', user=Depends(current_user), store=Depends(database)):
     doc, rev = store.selected(id, version, user['id'])
-    out = io.BytesIO()
-    content = {
-        'project.json': json.dumps(doc, ensure_ascii=False, indent=2).encode(),
-        'manifest.json': json.dumps(manifest(doc, rev), indent=2).encode(),
-        'plans.pdf': plans(doc, rev),
-        'README.txt': f'Cardboard Studio - {doc["name"]}\nRevision {rev} ({version})\nPrint cut sheets at 100% / Actual Size; disable Fit to Page.\nMeasure the 1-inch calibration square. Identical layers share one template: print the listed number of copies for its listed levels. Print each oversized poster section that many times. Assembly pages are NOT TO SCALE.\nPreserve air gaps. Edge-connected cells on each layer form one cardboard piece. Cut only exterior and hole outlines. Large pieces use joined paper sections, never smaller cardboard squares. Unsupported pieces require human fixtures/connections.\nStructural stability is not assessed. No kerf compensation.\n'.encode(),
-    }
-    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        for name, data in content.items():
-            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, data)
-    return Response(out.getvalue(), media_type='application/zip', headers={'Content-Disposition': f'attachment; filename="bundle-r{rev}.zip"'})
+    return Response(build_bundle(doc, rev, version), media_type='application/zip', headers={'Content-Disposition': f'attachment; filename="bundle-r{rev}.zip"'})
 
 
 @router.get('/signup')

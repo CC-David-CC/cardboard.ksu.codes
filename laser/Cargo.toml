@@ -1,0 +1,32 @@
+[package]
+name = "cardboard-ai"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+# Resolved from the same two gitlinks as the packaged WebOS backend.
+[dependencies]
+vectorcraft-color = { path = "../../vectorcraft/crates/color" }
+vectorcraft-doc = { path = "../../vectorcraft/crates/doc" }
+vectorcraft-geom = { path = "../../vectorcraft/crates/geom" }
+vectorcraft-pdf = { path = "../../vectorcraft/crates/pdf" }
+vectorcraft-eps = { path = "../../vectorcraft/crates/eps" }
+kurbo = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = 1
+strip = true
+codegen-units = 16
+
+# Match the VectorCraft workspace's print and interpretation libraries.
+[patch.crates-io]
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }
+hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }
+hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }
+hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "d7c9632bfb3040cf45db394e7500cc93c81c49e0" }

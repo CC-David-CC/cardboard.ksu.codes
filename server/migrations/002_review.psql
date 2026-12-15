@@ -1,0 +1,179 @@
+BEGIN;
+CREATE FUNCTION webos_cardboard.admit()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+    PERFORM webos_files.require_app_project('cardboard/1','list');
+END $$;
+CREATE TABLE webos_cardboard.archived (
+    subject text, item uuid,
+    PRIMARY KEY(subject,item),
+    FOREIGN KEY(subject,item) REFERENCES webos_files.app_project(subject,id) ON DELETE CASCADE
+);
+CREATE TABLE webos_cardboard.approval (
+    subject text, item uuid, ordinal bigint,
+    canonical_sha256 text NOT NULL CHECK(canonical_sha256 ~ '^[0-9a-f]{64}$'),
+    PRIMARY KEY(subject,item,ordinal),
+    FOREIGN KEY(subject,item,ordinal) REFERENCES webos_cardboard.design ON DELETE CASCADE
+);
+ALTER TABLE webos_cardboard.archived ENABLE ROW LEVEL SECURITY;
+ALTER TABLE webos_cardboard.approval ENABLE ROW LEVEL SECURITY;
+
+-- Filter before paging so a shelf of 65 archived studies cannot hide a live one.
+CREATE FUNCTION webos_cardboard.shelf(after_id uuid, retired boolean)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint)
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_files.require_app_project('cardboard/1','list');
+BEGIN
+    RETURN QUERY SELECT p.id,p.title,p.id::text||'.'||p.ordinal,p.digest,p.size
+        FROM webos_files.current_app_project p
+        WHERE p.subject=who AND p.codec='cardboard/1' AND (after_id IS NULL OR p.id>after_id)
+        AND retired=EXISTS(SELECT FROM webos_cardboard.archived a WHERE (a.subject,a.item)=(who,p.id))
+        ORDER BY p.id LIMIT 65;
+END $$;
+CREATE OR REPLACE FUNCTION webos_cardboard.list_projects(after_id uuid)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint)
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+    SELECT * FROM webos_cardboard.shelf(after_id,false)
+$$;
+CREATE FUNCTION webos_cardboard.list_archived(after_id uuid)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint)
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+    SELECT * FROM webos_cardboard.shelf(after_id,true)
+$$;
+
+CREATE FUNCTION webos_cardboard.set_archived(target uuid,expected text,hide boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_files.require_app_project('cardboard/1','replace');
+BEGIN
+    PERFORM pg_advisory_xact_lock(4831,0);
+    IF hide IS NULL OR expected IS NULL THEN RAISE EXCEPTION 'Missing shelf decision' USING ERRCODE='22023'; END IF;
+    PERFORM webos_files.open_app_project('cardboard/1',target,expected);
+    IF hide THEN
+        INSERT INTO webos_cardboard.archived VALUES(who,target) ON CONFLICT DO NOTHING;
+    ELSE
+        DELETE FROM webos_cardboard.archived WHERE (subject,item)=(who,target);
+    END IF;
+END $$;
+
+CREATE FUNCTION webos_cardboard.active_owner(target uuid,op text)
+RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_files.require_app_project('cardboard/1',op);
+BEGIN
+    IF op IN ('create','replace') THEN PERFORM pg_advisory_xact_lock(4831,0); END IF;
+    IF EXISTS(SELECT FROM webos_cardboard.archived WHERE (subject,item)=(who,target)) THEN
+        RAISE EXCEPTION 'Project unavailable' USING ERRCODE='WF404';
+    END IF;
+    RETURN who;
+END $$;
+CREATE OR REPLACE FUNCTION webos_cardboard.open_project(target uuid,expected text)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint,body bytea)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+    PERFORM webos_cardboard.active_owner(target,'read');
+    RETURN QUERY SELECT * FROM webos_files.open_app_project('cardboard/1',target,expected);
+END $$;
+ALTER FUNCTION webos_cardboard.save_project(uuid,text,text,bytea) RENAME TO save_active;
+CREATE FUNCTION webos_cardboard.save_project(target uuid,project_title text,expected text,body bytea)
+RETURNS TABLE(id uuid,title text,revision text,digest text,size bigint)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+    PERFORM webos_cardboard.active_owner(target,CASE WHEN expected IS NULL THEN 'create' ELSE 'replace' END);
+    RETURN QUERY SELECT * FROM webos_cardboard.save_active(target,project_title,expected,body);
+END $$;
+REVOKE EXECUTE ON FUNCTION webos_cardboard.save_active(uuid,text,text,bytea) FROM :"files_role";
+
+-- The result always refers to one accepted edition. An explicit approved
+-- token keeps a pending export pinned even if a later draft is approved.
+CREATE FUNCTION webos_cardboard.edition(target uuid,expected text,version text)
+RETURNS TABLE(ordinal bigint,revision text,canonical_sha256 text,body bytea)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_cardboard.active_owner(target,'read'); current_edition bigint;
+BEGIN
+    SELECT p.ordinal INTO current_edition FROM webos_files.current_app_project p
+      WHERE (p.subject,p.id,p.codec)=(who,target,'cardboard/1');
+    IF NOT FOUND THEN RAISE EXCEPTION 'Project unavailable' USING ERRCODE='WF404'; END IF;
+    IF version='draft' AND expected IS DISTINCT FROM target::text||'.'||current_edition THEN
+        RAISE EXCEPTION 'Draft changed' USING ERRCODE='WF409';
+    END IF;
+    RETURN QUERY SELECT d.ordinal,target::text||'.'||d.ordinal,a.canonical_sha256,
+                        webos_files.revision_bytes(who,target,d.ordinal)
+      FROM webos_cardboard.design d
+      LEFT JOIN webos_cardboard.approval a ON (a.subject,a.item,a.ordinal)=(d.subject,d.item,d.ordinal)
+      WHERE (d.subject,d.item)=(who,target) AND target::text||'.'||d.ordinal=expected
+        AND (version IN ('draft','history') OR (version='approved' AND a.ordinal IS NOT NULL));
+    IF NOT FOUND THEN RAISE EXCEPTION 'Edition unavailable' USING ERRCODE='WF404'; END IF;
+END $$;
+
+CREATE FUNCTION webos_cardboard.history(target uuid,before_token text)
+RETURNS TABLE(ordinal bigint,revision text,canonical_sha256 text,accepted_at timestamptz,name text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_cardboard.active_owner(target,'read'); start_at bigint;
+BEGIN
+    IF before_token IS NOT NULL THEN
+        SELECT d.ordinal INTO start_at FROM webos_cardboard.design d
+        WHERE (d.subject,d.item)=(who,target) AND target::text||'.'||d.ordinal=before_token;
+        IF NOT FOUND THEN RAISE EXCEPTION 'Edition unavailable' USING ERRCODE='WF404'; END IF;
+    END IF;
+    RETURN QUERY SELECT d.ordinal,target::text||'.'||d.ordinal,a.canonical_sha256,r.accepted_at,d.name
+        FROM webos_cardboard.design d
+        JOIN webos_files.revision r ON (r.subject,r.id,r.ordinal)=(d.subject,d.item,d.ordinal)
+        LEFT JOIN webos_cardboard.approval a ON (a.subject,a.item,a.ordinal)=(d.subject,d.item,d.ordinal)
+        WHERE (d.subject,d.item)=(who,target) AND (start_at IS NULL OR d.ordinal<start_at)
+        ORDER BY d.ordinal DESC LIMIT 65;
+    IF NOT FOUND AND start_at IS NULL THEN RAISE EXCEPTION 'Project unavailable' USING ERRCODE='WF404'; END IF;
+END $$;
+
+CREATE FUNCTION webos_cardboard.review(target uuid,expected text)
+RETURNS TABLE(ordinal bigint,approved bigint,approved_revision text,canonical_sha256 text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_cardboard.active_owner(target,'read');
+BEGIN
+    IF EXISTS(SELECT FROM webos_files.current_app_project p
+        WHERE (p.subject,p.id,p.codec)=(who,target,'cardboard/1')
+        AND expected IS DISTINCT FROM target::text||'.'||p.ordinal) THEN
+        RAISE EXCEPTION 'Draft changed' USING ERRCODE='WF409';
+    END IF;
+    RETURN QUERY SELECT p.ordinal,a.ordinal,target::text||'.'||a.ordinal,a.canonical_sha256
+      FROM webos_files.current_app_project p
+      LEFT JOIN LATERAL (
+          SELECT * FROM webos_cardboard.approval a WHERE (a.subject,a.item)=(who,target)
+          ORDER BY a.ordinal DESC LIMIT 1
+      ) a ON true
+      WHERE (p.subject,p.id,p.codec)=(who,target,'cardboard/1');
+    IF NOT FOUND THEN RAISE EXCEPTION 'Project unavailable' USING ERRCODE='WF404'; END IF;
+END $$;
+
+-- app.model.digest is computed by the dispatcher from a checked server read.
+-- Check it independently here using the six-field canonical JSON form. Only
+-- the numeric layer object loses spaces, never user-supplied text.
+CREATE FUNCTION webos_cardboard.approve(target uuid,expected text,canonical_hash text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE who text:=webos_cardboard.active_owner(target,'replace'); d webos_cardboard.design;
+        digits text; payload text;
+BEGIN
+    SELECT x.* INTO d FROM webos_cardboard.design x JOIN webos_files.current_app_project p
+      ON (p.subject,p.id,p.ordinal)=(x.subject,x.item,x.ordinal)
+      WHERE (p.subject,p.id,p.codec)=(who,target,'cardboard/1');
+    IF NOT FOUND THEN RAISE EXCEPTION 'Project unavailable' USING ERRCODE='WF404'; END IF;
+    IF expected IS DISTINCT FROM target::text||'.'||d.ordinal THEN
+        RAISE EXCEPTION 'Draft changed' USING ERRCODE='WF409';
+    END IF;
+    SELECT coalesce(string_agg(to_json(k)::text||':'||replace(v::text,' ',''),
+        ',' ORDER BY k COLLATE "C"),'') INTO digits
+    FROM jsonb_each(webos_cardboard.read_v1(who,target,d.ordinal)->'layers') t(k,v);
+    payload:=format('{"depth_cells":%s,"layers":{%s},"name":%s,"thickness_um":%s,"tile_size_um":%s,"width_cells":%s}',
+        d.depth_cells,digits,to_json(d.name),d.thickness_um,d.tile_size_um,d.width_cells);
+    IF canonical_hash IS DISTINCT FROM encode(sha256(convert_to(payload,'UTF8')),'hex') THEN
+        RAISE EXCEPTION 'Invalid approval digest' USING ERRCODE='22023';
+    END IF;
+    INSERT INTO webos_cardboard.approval VALUES(who,target,d.ordinal,canonical_hash)
+        ON CONFLICT DO NOTHING;
+END $$;
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA webos_cardboard FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA webos_cardboard FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION webos_cardboard.admit(),webos_cardboard.list_archived(uuid),webos_cardboard.set_archived(uuid,text,boolean),
+    webos_cardboard.save_project(uuid,text,text,bytea),webos_cardboard.edition(uuid,text,text),
+    webos_cardboard.history(uuid,text),webos_cardboard.review(uuid,text),
+    webos_cardboard.approve(uuid,text,text) TO :"files_role";
+COMMIT;
