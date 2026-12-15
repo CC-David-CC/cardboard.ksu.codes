@@ -9,6 +9,13 @@ export const inches = um => Number((um/25400).toFixed(4));
 export const mm = um => Number((um/1000).toFixed(3));
 export const count = doc => Object.values(doc.layers).reduce((n,cells)=>n+cells.length,0);
 
+// Keep one interactive operation within the same work budget as fabrication.
+// Occupied levels are counted separately from the height of a sparse stack.
+function checkSize(levels, cells) {
+  if (levels>4096 || cells>250000)
+    throw Error('Use up to 4,096 occupied layers and 250,000 cells per model. Try fewer layers or a smaller outline.');
+}
+
 export function validate(doc) {
   if (!doc.name.trim() || /[\x00-\x1f\x7f<>]/.test(doc.name) || doc.name.length > 100)
     throw Error('Choose a plain text name, up to 100 characters.');
@@ -17,6 +24,7 @@ export function validate(doc) {
   if (doc.tile_size_um < 6350 || doc.width_cells*doc.tile_size_um>limit || doc.depth_cells*doc.tile_size_um>limit)
     throw Error(`The sheet is too large. Use up to ${Math.floor(limit/doc.tile_size_um)} cells on each side for this grid.`);
   if (top(doc)>=maxLayers(doc)) throw Error('Thickness puts the stack above 12 inches. Use thinner material.');
+  checkSize(Object.keys(doc.layers).length,count(doc));
   for (const cells of Object.values(doc.layers))
     if (cells.some(([x,y])=>x>=doc.width_cells || y>=doc.depth_cells))
       throw Error('Some cells would be lost. Keep a larger footprint or remove those cells first.');
@@ -60,7 +68,7 @@ export function shape(tool, [x,y], [u,v], z, height, sill=0) {
 
 export function apply(doc, operations) {
   const layers = {...doc.layers};
-  let changed = false;
+  let changed = false, total=count(doc), levels=Object.keys(layers).length;
   for (const {z, cells, remove=false} of operations) {
     if (!Number.isInteger(z) || z<0 || z>=maxLayers(doc))
       throw Error(`Keep the stack below layer ${maxLayers(doc)}. Lower the height or start further down.`);
@@ -71,6 +79,9 @@ export function apply(doc, operations) {
       else ids.add(cellId(p));
     }
     if (ids.size===before) continue;
+    total+=ids.size-before;
+    levels+=Number(!!ids.size)-Number(!!before);
+    checkSize(levels,total);
     changed=true;
     if (!ids.size) delete layers[z];
     else layers[z]=[...ids].sort((a,b)=>a-b).map(coords);
@@ -90,6 +101,7 @@ export function repeat(doc,z,copies) {
     throw Error('Choose a number of copies that fits above this layer.');
   const start=nextEmpty(doc,z);
   if (start==null || start+copies>maxLayers(doc)) throw Error('No room for these layers above.');
+  checkSize(Object.keys(doc.layers).length+copies,count(doc)+cells.length*copies);
   const layers={...doc.layers};
   for (let i=0;i<copies;i++) {
     if (layers[start+i]) throw Error(`Layer ${start+i} is occupied. Use fewer copies or choose a higher layer.`);

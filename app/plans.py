@@ -192,7 +192,7 @@ def plans(doc, revision):
         # Paginate the explicit Z index list for even synthetic ultra-thin layers.
         index_lines = textwrap.wrap(', '.join(map(str, indices)), 88)
         for start in range(0, len(index_lines), 4):
-            header('ASSEMBLY', f"Template {template['id']} | {template['pieces_per_copy']} pieces per layer | repeat quantity {len(indices)} | NOT TO SCALE")
+            header('ASSEMBLY', f"Template {template['id']} | {template['pieces_per_copy']} {'piece' if template['pieces_per_copy']==1 else 'pieces'} per layer | repeat quantity {len(indices)} | NOT TO SCALE")
             c.setFont('Helvetica-Bold', 10)
             c.drawString(36, 638, 'Layer indices (Z):')
             for i, line in enumerate(index_lines[start:start+4]):

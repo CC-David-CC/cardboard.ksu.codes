@@ -149,8 +149,11 @@ canvas:focus-visible{outline-offset:-4px}
 #layout .path{stroke:#e22522;stroke-width:1.6;fill:none;vector-effect:non-scaling-stroke}
 #layout .score{stroke:#ffee00;stroke-width:2.4}
 #layout .edge{stroke:#909e98;stroke-width:.8;stroke-dasharray:3 2;vector-effect:non-scaling-stroke;pointer-events:none}
-#layout .hit{stroke:transparent;pointer-events:stroke;cursor:pointer}
-#layout .hit:focus-visible,#layout .hit:hover{stroke:#d6a10399;outline:none}
+#piece-picker{display:flex;align-items:center;gap:10px;margin:0;padding:0 15px 10px;font-size:13px}
+#piece-picker select{max-width:290px;min-width:0;min-height:34px;padding:5px;font-size:13px}
+#layout .hit{fill:transparent;pointer-events:all;cursor:pointer}
+#layout .hit:focus-visible,#layout .hit:hover{fill:#d6a10355;outline:none}
+#layout .hit:focus-visible{stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
 #legend{justify-content:flex-start;gap:14px;flex-wrap:wrap;padding-top:12px}
 #legend span{display:flex;align-items:center;gap:6px}
 .cut-key:before,.score-key:before{content:'';width:19px;height:3px;background:#e22522;border-radius:2px}
@@ -226,7 +229,9 @@ form button[type=submit]{width:100%;margin-top:15px}
   .layer-actions button span{display:inline}
   .layer-actions button{width:auto;padding:5px 9px}
   #fabricate{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
-  #sheet-view{min-height:clamp(205px,54vw,370px)}
+  #sheet-view{min-height:clamp(220px,63vw,420px)}
+  #layout:not(.detail) .path:not(.score){stroke-width:clamp(.65px,.18vw,1.15px)}
+  #piece-picker:not([hidden])+#sheet-view{min-height:clamp(280px,83vw,540px)}
   #kit{overflow:visible}
   #downloads{display:flex;flex-wrap:wrap}
   #downloads button{flex:auto;justify-content:center}

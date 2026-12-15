@@ -128,12 +128,9 @@ RETURNS TABLE(ordinal bigint,approved bigint,approved_revision text,canonical_sh
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE who text:=webos_cardboard.active_owner(target,'read');
 BEGIN
-    IF EXISTS(SELECT FROM webos_files.current_app_project p
-        WHERE (p.subject,p.id,p.codec)=(who,target,'cardboard/1')
-        AND expected IS DISTINCT FROM target::text||'.'||p.ordinal) THEN
-        RAISE EXCEPTION 'Draft changed' USING ERRCODE='WF409';
-    END IF;
-    RETURN QUERY SELECT p.ordinal,a.ordinal,target::text||'.'||a.ordinal,a.canonical_sha256
+    -- Check and return the same snapshot even when another window is saving.
+    SELECT p.ordinal,a.ordinal,target::text||'.'||a.ordinal,a.canonical_sha256
+      INTO ordinal,approved,approved_revision,canonical_sha256
       FROM webos_files.current_app_project p
       LEFT JOIN LATERAL (
           SELECT * FROM webos_cardboard.approval a WHERE (a.subject,a.item)=(who,target)
@@ -141,6 +138,10 @@ BEGIN
       ) a ON true
       WHERE (p.subject,p.id,p.codec)=(who,target,'cardboard/1');
     IF NOT FOUND THEN RAISE EXCEPTION 'Project unavailable' USING ERRCODE='WF404'; END IF;
+    IF expected IS DISTINCT FROM target::text||'.'||ordinal THEN
+        RAISE EXCEPTION 'Draft changed' USING ERRCODE='WF409';
+    END IF;
+    RETURN NEXT;
 END $$;
 
 -- app.model.digest is computed by the dispatcher from a checked server read.

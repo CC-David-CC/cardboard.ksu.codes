@@ -11,13 +11,23 @@ def render(doc):
     cells=set(tiles(doc))
     def project(x,y,z):
         return ((x-y)*math.sqrt(.5),(x+y)*math.sqrt(1/6)-z*math.sqrt(2/3))
-    vertices=[]
+    # All cells share one projected bounding box translated by their origin.
+    # Accumulate extrema without storing eight extra vertices per tile.
+    lo=[math.inf,math.inf]
+    hi=[-math.inf,-math.inf]
     for x,y,z in cells:
-        for dx,dy,dz in ((0,0,0),(1,0,0),(0,1,0),(1,1,0),(0,0,1),(1,0,1),(0,1,1),(1,1,1)):
-            vertices.append(project((x+dx)*side,(y+dy)*side,(z+dz)*thick))
-    if not vertices: vertices=[(0,0),(side,side)]
-    lo=[min(p[i] for p in vertices) for i in (0,1)]
-    hi=[max(p[i] for p in vertices) for i in (0,1)]
+        u,v=project(x*side,y*side,z*thick)
+        lo[0]=min(lo[0],u)
+        hi[0]=max(hi[0],u)
+        lo[1]=min(lo[1],v)
+        hi[1]=max(hi[1],v)
+    if cells:
+        lo[0]-=side*math.sqrt(.5)
+        hi[0]+=side*math.sqrt(.5)
+        lo[1]-=thick*math.sqrt(2/3)
+        hi[1]+=2*side*math.sqrt(1/6)
+    else:
+        lo,hi=[0,0],[side,side]
     scale=min(640/max(hi[0]-lo[0],1),400/max(hi[1]-lo[1],1))
     image=Image.new('RGB',(1440,960),'#e8ebe2');draw=ImageDraw.Draw(image)
     def point(x,y,z):

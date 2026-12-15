@@ -1,6 +1,6 @@
 import {$,all,ask,element,errorText,icon,label,notice} from './ui.js';
 import {inches,maxLayers,mm,validate} from './model.mjs';
-import {Board} from './editor.js';
+import {Board,checkModel} from './editor.js';
 import {SaveQueue,decode} from './saves.mjs';
 import {Inspection} from './inspection.js';
 import {Press} from './press.js';
@@ -176,6 +176,7 @@ window.createWorkshop = api => {
   }
 
   function startProject(id,doc,token) {
+    checkModel(doc);
     clearShelf();
     inspection.clear();
     press.clear();
@@ -191,7 +192,6 @@ window.createWorkshop = api => {
     startProject(file.id,decode(file.data),file.acceptedRevision);
   }
   async function create(doc) {
-    validate(doc);
     startProject(crypto.randomUUID(),doc,null);
   }
 

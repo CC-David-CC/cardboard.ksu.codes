@@ -36,6 +36,22 @@ function interior(doc,z,point) {
   return group;
 }
 
+// History snapshots share unchanged, immutable cell arrays.
+const pieceCounts=new WeakMap();
+function pieces(doc) {
+  let total=0;
+  for (const cells of Object.values(doc.layers)) {
+    if (!pieceCounts.has(cells)) pieceCounts.set(cells,layerPieces(cells).length);
+    total+=pieceCounts.get(cells);
+    if (total>16384) throw Error('Up to 16,384 separate pieces fit in one model. Connect some cells or use fewer layers.');
+  }
+  return total;
+}
+export function checkModel(doc) {
+  validate(doc);
+  pieces(doc);
+}
+
 export class Board {
   constructor(onChange, onFrame) {
     this.onChange=onChange;
@@ -193,7 +209,7 @@ export class Board {
   snapshot() { return {doc:this.doc,z:this.z}; }
   commit(doc,z=this.z) {
     if (doc===this.doc) return false;
-    validate(doc);
+    checkModel(doc);
     this.past.push(this.snapshot());
     if (this.past.length>100) this.past.shift();
     this.future=[];
@@ -237,9 +253,9 @@ export class Board {
     this.fit(this.zoom);
     const total=count(doc);
     $('tile-total').textContent=total;
-    const pieces=Object.values(doc.layers).reduce((n,c)=>n+layerPieces(c).length,0);
-    $('piece-total').textContent=pieces;
-    $('piece-label').textContent=pieces===1?'cut piece':'cut pieces';
+    const amount=pieces(doc);
+    $('piece-total').textContent=amount;
+    $('piece-label').textContent=amount===1?'cut piece':'cut pieces';
     $('cell-label').textContent=total===1?'cell':'cells';
     $('footprint').textContent=`${inches(doc.width_cells*doc.tile_size_um)} × ${inches(doc.depth_cells*doc.tile_size_um)} in`;
     $('material').textContent=`${mm(doc.thickness_um)} mm board`;

@@ -12,7 +12,21 @@ export function modelGeometry(doc,layer,mode='all',selection=null) {
     mode==='single'?z===layer:mode==='through'?z<=layer:true);
   const occupied=new Map();
   const key=(x,y)=>y*64+x;
-  for(const z of indices) occupied.set(z,new Set(doc.layers[z].map(([x,y])=>key(x,y))));
+  // The visible stack's footprint gives stable depth shading across doors
+  // and windows. A missing cell on one level must not paint a bright copy
+  // of that opening on the opposite wall.
+  const spans=n=>Array.from({length:n},()=>[Infinity,-Infinity]);
+  const rows=spans(doc.depth_cells), columns=spans(doc.width_cells);
+  const extend=(span,n)=>{span[0]=Math.min(span[0],n);span[1]=Math.max(span[1],n);};
+  for(const z of indices){
+    const level=new Set();
+    for(const [x,y] of doc.layers[z]){
+      level.add(key(x,y));
+      extend(rows[y],x);
+      extend(columns[x],y);
+    }
+    occupied.set(z,level);
+  }
   const edges=[];
   const trace=(a,b)=>edges.push(...a,...b);
   const exploded=mode==='exploded';
@@ -20,16 +34,14 @@ export function modelGeometry(doc,layer,mode='all',selection=null) {
   for(const [order,z] of indices.entries()) {
     const bottom=z*thick+(exploded?order*side*1.5:0), top=bottom+thick;
     box.max.y=Math.max(box.max.y,top);
-    const level=occupied.get(z), above=!exploded && occupied.get(z+1), below=!exploded && occupied.get(z-1);
+    const above=!exploded && occupied.get(z+1), below=!exploded && occupied.get(z-1);
     for(const cells of layerPieces(doc.layers[z])) {
       const members=new Set(cells.map(([x,y])=>key(x,y)));
       const positions=[], colors=[], faceCells=[];
-      // Shade recessed wall faces where another part of this piece blocks
-      // daylight. The back of a window stays legible in an orthographic view.
       function shade(x,y,dx,dy) {
-        while ((x+=dx)>=0 && x<doc.width_cells && (y+=dy)>=0 && y<doc.depth_cells)
-          if(level.has(key(x,y))) return .42;
-        return 1;
+        const [low,high]=dx?rows[y]:columns[x], coordinate=dx?x:y;
+        const depth=dx+dy>0?high-coordinate:coordinate-low;
+        return Math.max(.32,1-depth*.15);
       }
       function quad(a,b,c,d,cell,light=1) {
         positions.push(...a,...b,...c,...a,...c,...d);

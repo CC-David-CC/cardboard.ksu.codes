@@ -53,6 +53,10 @@ export class Press {
     $('bed').onchange=()=>run(()=>this.load($('bed').value,0));
     $('prev-sheet').onclick=()=>this.page(this.index-1);
     $('next-sheet').onclick=()=>this.page(this.index+1);
+    $('score-piece').onchange=()=>{
+      this.piece=$('score-piece').value || null;
+      this.render();
+    };
     $('scoring').onclick=()=>{
       if (this.piece) this.piece=null;
       else this.scoring=!this.scoring;
@@ -127,12 +131,21 @@ export class Press {
     $('scoring').textContent=this.piece?'Whole sheet':this.scoring?'Done scoring':'Add scores';
     label($('ai'),list.length>1?`Download sheet ${sheet.number} .ai`:'Download sheet .ai','download');
     $('quantity').textContent=`${job.piece_count} ${job.piece_count===1?'piece':'pieces'} total · ${job.score_count} ${job.score_count===1?'score':'scores'}`;
+    $('piece-picker').hidden=!sheet || !this.scoring;
+    svg.classList.toggle('detail',!!this.piece);
     svg.replaceChildren();
     message.hidden=!!sheet;
     if (!sheet) {
       message.textContent='Draw a few cells to create your first laser sheet.';
       text.textContent='Paper plans and the project kit are still available.';
       return;
+    }
+    if (this.scoring) {
+      const picker=$('score-piece');
+      picker.replaceChildren(new Option('Choose on sheet or here',''));
+      for (const p of sheet.placements)
+        picker.add(new Option(`${p.id} · ${p.width_um/25400} × ${p.height_um/25400} in`,p.id));
+      picker.value=this.piece||'';
     }
     const width=sheet.width_um, height=sheet.height_um, margin=job.margin_um;
     const focus=sheet.placements.find(p=>p.id===this.piece);
@@ -155,18 +168,30 @@ export class Press {
       if (focus) {
         path.classList.add('focused');
         const edges=candidates(p,job.tile_size_um);
+        const applied=new Set(this.scores.map(String));
         for (const edge of edges) draw(svg,'path',{d:'M'+edge.a+'L'+edge.b,class:'edge'});
         text.textContent=edges.length?
           `${p.id} · Select a dashed edge to score it. Select yellow to undo. These marks apply only to this export.`:
           `${p.id} is one cell. Choose a larger piece to add scores.`;
         for (const {key,a,b} of edges) {
           const mark=String(key);
-          const hit=draw(svg,'path',{class:'hit',d:'M'+a+'L'+b,'stroke-width':job.tile_size_um*.32,fill:'none'});
-          const selected=this.scores.some(existing=>String(existing)===mark);
+          // Leave the ends clear so a touch at an intersection cannot mark
+          // the wrong seam. Give every target a real keyboard focus box.
+          const vertical=key[3]==='v',size=job.tile_size_um;
+          const width=size*(vertical ? .42 : .58),height=size*(vertical ? .58 : .42);
+          const hit=draw(svg,'rect',{class:'hit',x:(a[0]+b[0]-width)/2,y:(a[1]+b[1]-height)/2,
+            width,height,rx:size*.08,'data-mark':mark});
+          const selected=applied.has(mark);
           hit.setAttribute('aria-pressed',selected);
           interactive(hit,`Score ${key[3]==='v'?'vertical':'horizontal'} edge ${key[1]}, ${key[2]}`,()=>{
+            if (!selected && this.scores.length>=4096) {
+              text.textContent='Up to 4,096 score lines fit in one job. Select a yellow edge to remove a mark.';
+              return;
+            }
             const scores=selected?this.scores.filter(row=>String(row)!==mark):[...this.scores,key];
-            this.run(()=>this.load(this.bed,this.index,this.edition,scores));
+            this.run(()=>this.load(this.bed,this.index,this.edition,scores)).then(()=>{
+              svg.querySelector(`[data-mark="${mark}"]`)?.focus({preventScroll:true});
+            });
           });
         }
       }
@@ -221,6 +246,7 @@ export class Press {
   clear() {
     this.choices.clear();
     this.edition=this.job=this.review=this.piece=this.scores=null;
+    $('score-piece').replaceChildren();
     $('layout').replaceChildren();
     $('edits').replaceChildren();
     $('bed').value='24x36';
