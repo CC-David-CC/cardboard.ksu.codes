@@ -315,7 +315,7 @@ window.createWorkshop = api => {
         if (!saves.dirty) { saves.error=null; saves.show(); return true; }
       } catch (error) { if (error.status!==409) throw error; }
     }
-    const doc={...board.doc,name:board.doc.name.slice(0,94).trimEnd()+' copy'};
+    const doc={...board.doc,name:[...board.doc.name].slice(0,94).join('').trimEnd()+' copy'};
     saves.reset(crypto.randomUUID(),doc,null);
     board.doc=doc;
     board.refresh();

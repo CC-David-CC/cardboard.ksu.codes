@@ -67,3 +67,23 @@ def test_empty_and_refuse_out_of_sheet():
         fab.layout(sample(), 1, 'custom')
     with pytest.raises(ValueError, match='margin'):
         fab.layout(dict(sample(), tile_size_um=1000000), 1)
+
+
+def test_accepted_projects_fit_the_editor():
+    def study(levels, cells):
+        return normalize(dict(sample(), thickness_um=1, depth_cells=48, width_cells=48,
+                              tile_size_um=6350, layers={str(n): cells for n in range(levels)}))
+
+    # Sparse stacks consume occupied levels only.
+    fab.check_editable(study(4096, [[0, 0]]))
+    with pytest.raises(ValueError, match='too large'):
+        fab.check_editable(study(4097, [[0, 0]]))
+    # 4,096 × 4 disconnected cells fits. A fifth disconnected cell does not.
+    separate = [[0, 0], [1, 1], [2, 2], [3, 3]]
+    fab.check_editable(study(4096, separate))
+    with pytest.raises(ValueError, match='separate pieces'):
+        fab.check_editable(study(4096, separate + [[4, 4]]))
+    full = [[x, y] for x in range(40) for y in range(25)]
+    fab.check_editable(study(250, full))
+    with pytest.raises(ValueError, match='too large'):
+        fab.check_editable(study(251, full))

@@ -9,14 +9,32 @@ from .pieces import components, pieces
 
 INCH = 25400
 MARGIN = GAP = INCH // 8
+MAX_PIECES = 16384
 BEDS = {'24x36': (36 * INCH, 24 * INCH), '36x48': (48 * INCH, 36 * INCH)}
 ENCODER = Path(__file__).resolve().parent.parent / 'cardboard-ai'
 
 
 def check_capacity(doc):
-    # Bound derived work separately from project storage. Never truncate geometry.
+    # Keep accepted drafts reopenable by the grid. Never truncate geometry.
     if len(doc['layers']) > 4096 or sum(map(len, doc['layers'].values())) > 250000:
         raise ValueError('This job is too large to render. Split the model into smaller projects.')
+
+
+def check_editable(doc):
+    """Validate the editor's work budget before accepting a project save."""
+    check_capacity(doc)
+    if sum(map(len, doc['layers'].values())) <= MAX_PIECES:
+        return  # Every component needs at least one occupied cell.
+    # Count disconnected sets without constructing cut contours. Repeated
+    # layers have identical components and each consumes its own quantity.
+    counts, total = {}, 0
+    for cells in doc['layers'].values():
+        pattern = tuple(map(tuple, cells))
+        if pattern not in counts:
+            counts[pattern] = len(components(cells))
+        total += counts[pattern]
+        if total > MAX_PIECES:
+            raise ValueError('Too many separate pieces. Split the model into smaller projects.')
 
 
 def score_edges(doc, requested):
@@ -54,7 +72,7 @@ def layout(doc, revision, bed='24x36', scores=None):
     scale = doc['tile_size_um']
     marks = score_edges(doc, [] if scores is None else scores)
     stock = pieces(doc)
-    if len(stock) > 16384:
+    if len(stock) > MAX_PIECES:
         raise ValueError('Too many separate pieces. Split the model into smaller projects.')
     sheets, rows = [], []
 

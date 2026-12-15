@@ -48,6 +48,8 @@ test('work limits stop a huge repeat or slab atomically and permit sparse tall s
   const sparse=apply(fine,[{z:304799,cells:[[47,47]]}]);
   assert.equal(maxLayers(fine),304800);
   validate(sparse);
+  validate({...sparse,name:'🏛'.repeat(100)});
+  assert.throws(()=>validate({...sparse,name:'🏛'.repeat(101)}),/100 characters/);
   assert.throws(()=>apply(fine,[{z:304800,cells:[[1,2]]}]),/layer/);
   assert.throws(()=>validate({...fine,depth_cells:49}),/large/);
   assert.throws(()=>validate({...sparse,width_cells:40}),/lost/);

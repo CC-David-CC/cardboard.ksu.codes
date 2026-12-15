@@ -95,6 +95,7 @@ def save(store, principal, request):
     try:
         raw = base64.b64decode(data, validate=True)
         doc = model.normalize(json.loads(raw.decode('utf-8'), object_pairs_hook=unique))
+        fabrication.check_editable(doc)
         body = model.canonical(doc)
     except (ValueError, RecursionError):
         raise Denied('Invalid Cardboard project') from None
@@ -183,6 +184,8 @@ def dispatch(store, principal, request):
         raise Denied('Unknown Cardboard operation')
     exact(request, fields)
     project, expected = identity(request)
+    if 'scores' in fields and not isinstance(request['scores'], list):
+        raise Denied('Expected an explicit list of score lines')
     version = request['version']
     # Read once, then release the transaction before expensive rendering.
     with store.tree(principal) as db:

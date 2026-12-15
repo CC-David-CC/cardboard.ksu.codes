@@ -17,7 +17,7 @@ function checkSize(levels, cells) {
 }
 
 export function validate(doc) {
-  if (!doc.name.trim() || /[\x00-\x1f\x7f<>]/.test(doc.name) || doc.name.length > 100)
+  if (!doc.name.trim() || /[\x00-\x1f\x7f<>]/.test(doc.name) || [...doc.name].length > 100)
     throw Error('Choose a plain text name, up to 100 characters.');
   for (const n of [doc.width_cells,doc.depth_cells,doc.tile_size_um,doc.thickness_um])
     if (!Number.isSafeInteger(n) || n < 1) throw Error('Use whole cells and a positive thickness in millimeters.');
