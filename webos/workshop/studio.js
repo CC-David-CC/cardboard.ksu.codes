@@ -22,11 +22,11 @@ window.createWorkshop = api => {
   const inspection=new Inspection(board,switchPage);
   const press=new Press(api,saves,run);
 
-  function status({dirty,saving,error,seconds}) {
-    $('save-status').textContent=error?'Unsaved':saving?'Saving…':dirty?'Edited':'Saved';
+  function status({dirty,saving,error}) {
+    $('save-status').textContent=saving?'Saving…':dirty?'Unsaved':'Saved';
     $('save').dataset.state=error?'error':saving||dirty?'pending':'saved';
-    $('countdown').textContent=error||saving?'':seconds+'s';
-    $('countdown').title='Autosave checks every 30 seconds after a two-second pause';
+    $('save-button').disabled=saving || !dirty;
+    $('save-button').textContent=error?.status===409?'Save as new':'Save';
     $('recovery').hidden=!error;
     if (error) {
       $('problem').textContent=errorText(error)+' Your changes are still here.';
@@ -131,6 +131,7 @@ window.createWorkshop = api => {
         if (!archived && !await ask('Archive this project?',row.title+' will move to your private archive. You can restore it with all its revisions.','Archive')) return;
         await api.command(archived?'project-restore':'project-archive',identity);
         const restored=archived;
+        if (restored && $('projects').childElementCount===1 && $('more').hidden) archived=false;
         await shelf();
         notice(restored?'Restored to My projects.':'Moved to Archive.');
       });
@@ -192,12 +193,12 @@ window.createWorkshop = api => {
   async function create(doc) {
     validate(doc);
     startProject(crypto.randomUUID(),doc,null);
-    await saves.flush();
   }
 
   function settings(change) {
     editing=change;
     const doc=change?board.doc:blank();
+    $('save-note').hidden=change;
     $('form-title').textContent=change?'Project settings':'New project';
     $('name').value=doc.name;
     $('width').value=doc.width_cells;
@@ -256,8 +257,10 @@ window.createWorkshop = api => {
   }
   function switchPage(next,view) {
     return run(async()=>{
-      if (!await saves.flush()) return;
-      if (next==='make') await press.open();
+      if (next==='make') {
+        if (await leave('make')!==true) return;
+        await press.open();
+      }
       present(next);
       inspection.draw(next,view);
     });
@@ -271,24 +274,43 @@ window.createWorkshop = api => {
   $('new').onclick=()=>settings(false);
   $('archive').onclick=()=>run(()=>{archived=!archived;return shelf();});
   $('home').onclick=()=>run(async()=>{
-    if (!await saves.flush()) return;
+    if (!await leave('home')) return;
     archived=false;
     await shelf();
   });
-  $('retry').onclick=()=>void saves.flush();
-  $('copy').onclick=()=>run(async()=>{
+  async function leave(scope) {
+    if (saves.pending) await saves.pending;
+    if (disposed || board.stroke) return false;
+    if (!saves.dirty) return true;
+    const choice=await api.decide({name:board.doc.name,scope,conflict:saves.error?.status===409});
+    if (disposed || choice==='cancel') return false;
+    if (choice==='discard') return 'discard';
+    const ok=choice==='copy'?await saveCopy():await saves.save();
+    return ok && !saves.dirty && !saves.pending && !disposed;
+  }
+  function save() {
+    if (busy || !board.doc) return;
+    if (board.stroke) { notice('Finish drawing, then save.'); return; }
+    if (saves.error?.status===409) return run(saveCopy);
+    return saves.save();
+  }
+  $('save-button').onclick=$('retry').onclick=save;
+  $('copy').onclick=()=>run(saveCopy);
+  async function saveCopy() {
     if (saves.uncertain) {
       try {
         await saves.reconcile();
-        if (!saves.dirty) { saves.error=null; saves.show(); return; }
+        if (!saves.dirty) { saves.error=null; saves.show(); return true; }
       } catch (error) { if (error.status!==409) throw error; }
     }
     const doc={...board.doc,name:board.doc.name.slice(0,94).trimEnd()+' copy'};
     saves.reset(crypto.randomUUID(),doc,null);
     board.doc=doc;
     board.refresh();
-    if (await saves.flush()) notice('Saved as a new private project.');
-  });
+    const ok=await saves.save();
+    if (ok) notice('Saved as a new private project.');
+    return ok;
+  }
   $('reload').onclick=()=>run(async()=>{
     if (await ask('Reload the saved draft?','This replaces your unsaved changes in this window.','Reload')) await openProject(saves.id);
   });
@@ -305,7 +327,7 @@ window.createWorkshop = api => {
     const key=e.key.toLowerCase();
     if (key==='s') {
       e.preventDefault();
-      if (!busy) void saves.flush();
+      void save();
     } else if (!busy && page==='edit' && ['z','y'].includes(key) && !['INPUT','SELECT'].includes(e.target.tagName)) {
       e.preventDefault();
       board.undo(key==='y'||e.shiftKey);
@@ -315,12 +337,22 @@ window.createWorkshop = api => {
     start:()=>run(shelf),
     dirty:()=>saves.dirty || settingsChanged || !!board.stroke,
     pending:()=>!!saves.pending || busy,
-    async requestClose(){
-      if (settingsChanged || busy || board.stroke) {
+    async requestClose(scope) {
+      if (settingsChanged) {
+        $('form-error').textContent='Apply or cancel your project settings before closing.';
+        return false;
+      }
+      if (busy || board.stroke) {
         notice('Finish the current action before closing Cardboard Studio.');
         return false;
       }
-      return saves.flush();
+      busy=true;
+      $('app').inert=true;
+      try { return await leave(scope); }
+      finally {
+        busy=false;
+        if (!disposed) $('app').inert=false;
+      }
     },
     dispose(){
       disposed=true;

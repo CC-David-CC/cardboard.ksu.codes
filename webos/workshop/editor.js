@@ -237,7 +237,10 @@ export class Board {
     this.fit(this.zoom);
     const total=count(doc);
     $('tile-total').textContent=total;
-    $('piece-total').textContent=Object.values(doc.layers).reduce((n,c)=>n+layerPieces(c).length,0);
+    const pieces=Object.values(doc.layers).reduce((n,c)=>n+layerPieces(c).length,0);
+    $('piece-total').textContent=pieces;
+    $('piece-label').textContent=pieces===1?'cut piece':'cut pieces';
+    $('cell-label').textContent=total===1?'cell':'cells';
     $('footprint').textContent=`${inches(doc.width_cells*doc.tile_size_um)} × ${inches(doc.depth_cells*doc.tile_size_um)} in`;
     $('material').textContent=`${mm(doc.thickness_um)} mm board`;
     $('elevation').textContent=`${total?mm((top(doc)+1)*doc.thickness_um):0} mm high`;

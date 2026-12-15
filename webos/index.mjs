@@ -14,19 +14,58 @@ export function mount(host) {
   frame.title = 'Cardboard Studio';
   frame.allowFullscreen = true;
   frame.style.cssText = 'flex:1;width:100%;height:100%;border:0';
-  let workshop, context, disposed=false, revision=0;
+  let workshop, context, disposed=false, revision=0, discardAt=null, closePrompt;
+  // Session review makes every desktop inert, including this app's iframe.
+  // Use the desktop's dialog controls at the top level so a minimized window
+  // and a visible window both present the same three choices.
+  function decide({name,scope,conflict=false}) {
+    if (closePrompt || disposed) return Promise.resolve('cancel');
+    const {make,textButton}=host.ui;
+    const dialog=make('dialog','codi-confirm-dialog');
+    dialog.dataset.testid='cardboard-save-prompt';
+    const title=make('h2','',conflict?'A newer draft exists':scope==='make'?'Save before fabrication?':'Save changes?');
+    title.id='cardboard-decision-'+crypto.randomUUID();
+    dialog.setAttribute('aria-labelledby',title.id);
+    const details=make('p','',conflict
+      ?`Keep your edits to “${name}” as a new private project. The newer draft stays unchanged.`
+      :scope==='make'?`The preview and downloads use a saved revision of “${name}”.`
+      :`Save “${name}” to My projects? Discarding will lose changes since the last save.`);
+    details.style.overflowWrap='anywhere';
+    const actions=make('div','codi-confirm-actions');
+    actions.style.flexWrap='wrap';
+    dialog.append(title,details,actions);
+    return new Promise(resolve=>{
+      const finish=value=>{
+        if (!closePrompt) return;
+        closePrompt=null;
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        resolve(value);
+      };
+      closePrompt=()=>finish('cancel');
+      actions.append(textButton('Cancel',closePrompt));
+      if (scope!=='make') actions.append(textButton('Discard',()=>finish('discard'),'codi-confirm-danger'));
+      const save=textButton(conflict?'Save as new':'Save',()=>finish(conflict?'copy':'save'));
+      save.autofocus=true;
+      actions.append(save);
+      dialog.addEventListener('cancel',e=>{e.preventDefault();finish('cancel');});
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
   const changes=new Set();
   function changed() {
     revision++;
+    discardAt=null;
     for (const listener of changes) listener();
   }
   const lifecycle={
     snapshot:()=>({revision, dirty:!!workshop?.dirty(), pending:!!workshop?.pending()}),
     subscribe(listener) { changes.add(listener); return ()=>changes.delete(listener); },
     async quiesce() {
-      if (workshop?.dirty() || workshop?.pending()) throw Error('Finish edits in Cardboard Studio first.');
+      if ((workshop?.dirty() && discardAt!==revision) || workshop?.pending()) throw Error('Finish edits in Cardboard Studio first.');
       frame.inert=true;
-      return {release:()=>{frame.inert=false;}};
+      return {release:()=>{discardAt=null;frame.inert=false;}};
     }
   };
   function protect(event) {
@@ -39,6 +78,7 @@ export function mount(host) {
     if (disposed) return;
     disposed=true;
     window.removeEventListener('beforeunload',protect);
+    closePrompt?.();
     workshop?.dispose();
     workshop=context=null;
     changes.clear();
@@ -73,7 +113,7 @@ export function mount(host) {
     context = await host.storage.workspaceFileContext();
     check();
     workshop = frame.contentWindow.createWorkshop({
-      changed,
+      changed,decide,
       valid:check,
       command:(operation,fields={})=>run(files=>files.request(operation,{...fields,resource})),
       binary:(operation,fields)=>run(async files=>{
@@ -92,6 +132,15 @@ export function mount(host) {
   return {
     element, ready, lifecycle, dispose,
     focus:() => frame.focus(),
-    requestClose:async () => !workshop || await workshop.requestClose(),
+    async requestClose({scope='window'}={}) {
+      discardAt=null;
+      if (!workshop) return true;
+      const choice=await workshop.requestClose(scope);
+      if (disposed) return false;
+      if (choice==='discard' && scope==='session') discardAt=revision;
+      // Never clear a discarded draft until the host actually closes. A
+      // different window or a failed logout can still cancel the transition.
+      return choice===true || choice==='discard';
+    },
   };
 }

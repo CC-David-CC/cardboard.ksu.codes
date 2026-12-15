@@ -24,3 +24,9 @@ Use `files.request(operation, {resource: 'cardboard-studio', ...fields}, null, t
 Register the resource in `scripts/run_development.py`. Derive the owner from the signed principal, authorize the requested edition and generate each export from that single snapshot. Return `webos_storage.http.ReadResponse(fd, size, sha256, binary=True, revision=token)` with a rewound descriptor and bounded output. The handler in `platform/storage/src/webos_storage/http.py` meters the transfer, sends `Cache-Control: no-store`, byte count, digest and revision, and closes the descriptor. The platform binary limit is 128 MiB.
 
 Use the verified bytes for a temporary browser download and revoke the object URL. Keep credentials in the host. No public route, persistent preview folder, share link or public hash URL is needed.
+
+## Manual saving in WebOS
+
+The December 15 student-workflow decision supersedes the earlier timed autosave for this integration. The standalone editor retains its existing policy. A new grid or starter begins as an unsaved private draft. **Save**, Ctrl+S and Command+S each request one snapshot. A later stroke stays unsaved, even if a previous request is still in flight. Editing, undo, redo, time passing and 3D inspection never send a save. The window, sign-out and My projects prompts offer Save, Discard and Cancel. Closing a browser tab uses the browser’s own leave warning.
+
+Fabrication asks for a deliberate save before preparing an edited design. Approval refers to a saved revision. A later Save leaves that approval intact. A stale window can keep its draft under a new private ID, or explicitly reload the current version. For an uncertain write the editor checks the server before offering a retry. It does not persist a local copy or move edits between accounts.

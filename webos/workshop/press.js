@@ -45,7 +45,7 @@ export class Press {
     $('draft').onclick=()=>run(()=>this.select('draft'));
     $('approved').onclick=()=>run(()=>this.select('approved'));
     $('approve').onclick=()=>run(async()=>{
-      if (!await queue.flush()) return;
+      if (queue.dirty || queue.pending) throw Error('Save this draft before approving it.');
       this.review=await api.command('project-approve',this.identity());
       await this.select('approved');
     });
@@ -195,7 +195,7 @@ export class Press {
     if (!$('revisions').open) $('revisions').showModal();
   }
   async download(format) {
-    if (!await this.queue.flush()) return;
+    if (this.queue.dirty || this.queue.pending) throw Error('Save this draft before downloading.');
     const fields={...this.edition,format};
     if (format!=='pdf') Object.assign(fields,{bed:this.bed,scores:this.scores});
     if (format==='ai') fields.sheet=this.index+1;

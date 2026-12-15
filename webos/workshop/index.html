@@ -26,7 +26,7 @@
         <div id="projects" class="cards"></div>
         <button id="more" hidden>Show more projects</button>
         <div id="starters" hidden>
-          <div class="section-title"><h2>Start with a study</h2><p>Choose a model to make your own private copy.</p></div>
+          <div class="section-title"><h2>Start with a study</h2><p>Try a model, then save your own private copy.</p></div>
           <div class="cards" id="studies"></div>
         </div>
       </div>
@@ -39,7 +39,7 @@
         <span id="project-title" data-testid="project-title"></span><span data-icon="pencil"></span>
       </button>
       <div id="save"><span id="save-status" role="status" data-testid="save-status"></span>
-        <span id="countdown" title="Autosave checks every 30 seconds"></span></div>
+        <button id="save-button" class="primary" data-testid="save" title="Save (Ctrl S or ⌘ S)">Save</button></div>
       <nav id="tabs" aria-label="Studio">
         <button data-page="edit" data-icon="grid">Design</button>
         <button data-page="views" data-icon="views" id="show-views">Views</button>
@@ -185,8 +185,8 @@
     </div>
     <div id="stats">
       <span id="footprint"></span><span id="material"></span><span id="elevation"></span>
-      <span id="level-info"></span><span id="cell-info"><strong id="tile-total" data-testid="tile-total"></strong> cells</span>
-      <span><strong id="piece-total" data-testid="piece-total"></strong> cut pieces</span>
+      <span id="level-info"></span><span id="cell-info"><strong id="tile-total" data-testid="tile-total"></strong> <span id="cell-label">cells</span></span>
+      <span><strong id="piece-total" data-testid="piece-total"></strong> <span id="piece-label">cut pieces</span></span>
     </div>
   </section>
 </main>
@@ -201,7 +201,7 @@
       <label>Width (cells)<input id="width" type="number" min="1" max="48" value="16" required data-testid="new-project-width"></label>
       <label>Depth (cells)<input id="depth" type="number" min="1" max="48" value="20" required data-testid="new-project-depth"></label>
     </div>
-    <p id="size"></p><p id="form-error" class="error" role="alert"></p>
+    <p id="size"></p><p id="save-note" class="small">Use Save in the editor to keep this project. Changes are never saved automatically.</p><p id="form-error" class="error" role="alert"></p>
     <button id="create" class="primary large" type="submit" data-testid="create-project">Create project</button>
   </form>
 </dialog>
@@ -228,6 +228,7 @@
   <h3>Shape a site</h3><p>Drag Terrain to make nested steps. Each level moves in one grid cell. Use Draw to change a contour or Repeat to thicken a layer.</p>
   <h3>Check the structure</h3><p>Side-by-side cells become one piece. Corners stay separate. Empty levels leave air gaps. Plan supports for any floating pieces.</p>
   <h3>Prepare for the lab</h3><p>Fabricate arranges all copies on sheets at actual size. Red paths are cuts. To add a yellow score, choose Add scores, pick a piece, then choose a dashed edge. These marks apply to the current export. Approval preserves a copy of your model while you keep designing.</p>
+  <h3>Save your work</h3><p>Press Save to keep a revision in My projects. You can try changes and explore in 3D before you save. There is no autosave. Before leaving, choose Save, Discard or Cancel.</p>
   <h3>Shortcuts</h3><p>Use arrow keys on the grid and Space to draw. Undo with Ctrl Z, redo with Ctrl Shift Z and save with Ctrl S. On Mac, use Command.</p>
 </dialog>
 <dialog id="confirm" aria-labelledby="confirm-title">
