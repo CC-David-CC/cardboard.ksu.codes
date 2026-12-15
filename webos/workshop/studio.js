@@ -1,65 +1,337 @@
-const $ = id => document.getElementById(id);
+import {$,all,ask,element,errorText,icon,label,notice} from './ui.js';
+import {inches,maxLayers,mm,validate} from './model.mjs';
+import {Board} from './editor.js';
+import {SaveQueue,decode} from './saves.mjs';
+import {Inspection} from './inspection.js';
+import {Press} from './press.js';
+
+const blank=()=>({name:'Untitled study',width_cells:16,depth_cells:20,tile_size_um:12700,thickness_um:3000,layers:{}});
+const starters={
+  'gable-house':['A pitched roof and two openings in a familiar form.','Layered walls'],
+  'wandering-arch':['Floating islands and stairs leave space between levels.','Air gaps'],
+  'future-shock':['Offset floor plates frame a central open space.','Courtyards'],
+};
+
 window.createWorkshop = api => {
-  let id, revision, doc, dirty = false;
-  async function flush() {
-    if (!dirty) return true;
-    try {
-      const saved = await api.save({id, title:doc.name, expectedRevision:revision, data:new TextEncoder().encode(JSON.stringify(doc))});
-      revision = saved.acceptedRevision;
-      dirty = false;
-      $('status').textContent = 'Saved';
-      return true;
-    } catch (error) {
-      $('status').textContent = error.message;
-      return false;
+  let busy=false, disposed=false, archived=false, page='edit', epoch=0, editing=false;
+  let bundled,previewEpoch,settingsChanged=false;
+  const urls=new Set();
+  const compact=matchMedia('(max-width:760px)');
+  const saves=new SaveQueue(api,status,()=>!!board.stroke,api.changed);
+  const board=new Board(doc=>saves.mark(doc),()=>inspection.draw(page));
+  const inspection=new Inspection(board,switchPage);
+  const press=new Press(api,saves,run);
+
+  function status({dirty,saving,error,seconds}) {
+    $('save-status').textContent=error?'Unsaved':saving?'Saving…':dirty?'Edited':'Saved';
+    $('save').dataset.state=error?'error':saving||dirty?'pending':'saved';
+    $('countdown').textContent=error||saving?'':seconds+'s';
+    $('countdown').title='Autosave checks every 30 seconds after a two-second pause';
+    $('recovery').hidden=!error;
+    if (error) {
+      $('problem').textContent=errorText(error)+' Your changes are still here.';
+      $('retry').hidden=error.status===409;
+      $('reload').hidden=!saves.revision || error.status===404;
     }
   }
-  function editor() {
-    $('new').hidden = $('projects').hidden = true;
-    $('editor').hidden = false;
-    document.querySelector('h2').textContent = doc.name;
-    $('grid').replaceChildren();
-    for (let y=0; y<doc.depth_cells; y++) for (let x=0; x<doc.width_cells; x++) {
-      const b = document.createElement('button');
-      b.dataset.testid = 'cell-'+x+'-'+y;
-      const on = doc.layers[0]?.some(([a,b]) => a===x && b===y);
-      b.textContent = on ? '■' : '□';
-      b.onclick = () => {
-        if (!on) (doc.layers[0] ??= []).push([x,y]);
-        else doc.layers[0] = doc.layers[0].filter(([a,b])=>a!==x || b!==y);
-        dirty = true;
-        $('status').textContent = 'Unsaved';
-        editor();
-      };
-      $('grid').append(b);
-    }
-  }
-  document.addEventListener('keydown',e=>{
-    if (e.ctrlKey && e.key==='s') { e.preventDefault(); void flush(); }
-  });
-  $('new').onsubmit = async e => {
-    e.preventDefault();
-    id = crypto.randomUUID();
-    doc = {name:$('name').value,width_cells:16,depth_cells:20,tile_size_um:12700,thickness_um:3000,layers:{}};
-    revision = null;
-    dirty = true;
-    if (await flush()) editor();
-  };
-  return {
-    async start() {
-      const {projects} = await api.list(null);
-      for (const row of projects) {
-        const b = document.createElement('button');
-        b.textContent = row.title;
-        b.onclick = async () => {
-          const opened = await api.open(row.id,row.acceptedRevision);
-          id = opened.id;
-          revision = opened.acceptedRevision;
-          doc = JSON.parse(new TextDecoder().decode(opened.data));
-          editor();
-        };
-        $('projects').append(b);
+  async function run(action) {
+    if (busy || disposed) return;
+    busy=true;
+    $('app').inert=true;
+    $('app').setAttribute('aria-busy','true');
+    try { api.valid(); await action(); }
+    catch(error) {
+      if (!disposed) notice(errorText(error));
+    } finally {
+      if (!disposed) {
+        $('app').inert=false;
+        $('app').removeAttribute('aria-busy');
       }
-    }, flush, dispose() { document.body.replaceChildren(); }
+      busy=false;
+    }
+  }
+  function clearShelf() {
+    ++epoch;
+    previewEpoch=null;
+    for(const url of urls) URL.revokeObjectURL(url);
+    urls.clear();
+    $('projects').replaceChildren();
+    $('studies').replaceChildren();
+  }
+  function clearWorkspace() {
+    inspection.clear();
+    press.clear();
+    board.clear();
+    saves.reset();
+    $('project-title').textContent='';
+    $('recovery').hidden=true;
+    $('setup').reset();
+  }
+  async function shelf() {
+    clearWorkspace();
+    clearShelf();
+    $('project').hidden=true;
+    $('shelf').hidden=false;
+    $('shelf-title').textContent=archived?'Archive':'My projects';
+    label($('archive'),archived?'My projects':'Archive',archived?'back':'archive');
+    $('shelf-info').textContent='Opening your workspace…';
+    $('more').hidden=$('starters').hidden=true;
+    $('new').disabled=$('archive').disabled=true;
+    try {
+      const results=await Promise.all([
+        archived?api.command('archived-list',{after:null}):api.list(null),
+        archived || bundled?null:api.command('studies'),
+      ]);
+      if (disposed) return;
+      if (results[1]) bundled=results[1].studies;
+      if (!archived) {
+        for(const example of bundled) {
+          const [description,topic]=starters[example.id];
+          const {open,picture}=card('studies',example.document.name,description,topic,'Use study');
+          const img=element('img');
+          img.alt='';
+          img.src='data:image/png;base64,'+example.preview;
+          picture.replaceChildren(img);
+          open.dataset.study=example.id;
+          open.onclick=()=>run(()=>create(structuredClone(example.document)));
+        }
+        $('starters').hidden=false;
+      }
+      append(results[0]);
+      $('new').disabled=$('archive').disabled=false;
+      $('shelf').querySelector('.scroll').scrollTop=0;
+    } catch(error) {
+      if (disposed) return;
+      $('shelf-info').textContent=errorText(error);
+      const retry=element('button','quiet','Try again');
+      retry.onclick=()=>run(shelf);
+      $('shelf-info').append(retry);
+    }
+  }
+  function card(parent,title,description,topic,action) {
+    const item=element('article','card'), open=element('button','open-card');
+    const picture=element('span','picture'),info=element('span','info');
+    picture.append(icon('layers'));
+    if (topic) info.append(element('span','eyebrow',topic));
+    info.append(element('span','title',title));
+    if (description) info.append(element('span','copy',description));
+    const link=element('span','link',action);
+    link.append(icon('arrow'));
+    open.append(picture,info,link);
+    item.append(open);
+    $(parent).append(item);
+    return {item,open,picture};
+  }
+  function append({projects,next}) {
+    const previews=[];
+    for (const row of projects) {
+      const {item,open,picture}=card('projects',row.title,'',null,archived?'Restore':'Open project');
+      const identity={project:row.id,expectedRevision:row.acceptedRevision};
+      const shelve=()=>run(async()=>{
+        if (!archived && !await ask('Archive this project?',row.title+' will move to your private archive. You can restore it with all its revisions.','Archive')) return;
+        await api.command(archived?'project-restore':'project-archive',identity);
+        const restored=archived;
+        await shelf();
+        notice(restored?'Restored to My projects.':'Moved to Archive.');
+      });
+      if (archived) {
+        open.onclick=shelve;
+        picture.replaceChildren(icon('archive'));
+      } else {
+        const archive=element('button','shelve');
+        archive.setAttribute('aria-label','Archive '+row.title);
+        archive.title='Archive project';
+        archive.append(icon('archive'));
+        archive.onclick=shelve;
+        item.append(archive);
+        open.onclick=()=>run(()=>openProject(row.id));
+        previews.push({identity,picture});
+      }
+    }
+    $('more').hidden=!next;
+    $('more').onclick=()=>run(async()=>append(archived?await api.command('archived-list',{after:next}):await api.list(next)));
+    $('shelf-info').textContent=archived?
+      ($('projects').childElementCount?'Restore a project to continue working.':'No archived projects.') :
+      ($('projects').childElementCount?'Pick up where you left off.':'Start with a blank grid or try a study below.');
+    previewEpoch=epoch;
+    for (let n=0;n<2;n++) void thumbnails(previews,epoch);
+  }
+  async function thumbnails(pending,key) {
+    while (pending.length && previewEpoch===key && !disposed) {
+      const {identity,picture}=pending.shift();
+      try {
+        const data=await api.binary('project-preview',{...identity,version:'draft'});
+        if (previewEpoch!==key || disposed) return;
+        const url=URL.createObjectURL(new Blob([data],{type:'image/png'}));
+        urls.add(url);
+        const img=element('img');
+        img.alt='';
+        img.src=url;
+        picture.replaceChildren(img);
+      } catch {
+        if (previewEpoch===key) picture.title='Preview unavailable. Open the project to see the latest draft.';
+      }
+    }
+  }
+
+  function startProject(id,doc,token) {
+    clearShelf();
+    inspection.clear();
+    press.clear();
+    $('shelf').hidden=true;
+    $('project').hidden=false;
+    present('edit');
+    saves.reset(id,doc,token);
+    board.load(doc);
+    settingsChanged=false;
+  }
+  async function openProject(id) {
+    const file=await api.open(id,null);
+    startProject(file.id,decode(file.data),file.acceptedRevision);
+  }
+  async function create(doc) {
+    validate(doc);
+    startProject(crypto.randomUUID(),doc,null);
+    await saves.flush();
+  }
+
+  function settings(change) {
+    editing=change;
+    const doc=change?board.doc:blank();
+    $('form-title').textContent=change?'Project settings':'New project';
+    $('name').value=doc.name;
+    $('width').value=doc.width_cells;
+    $('depth').value=doc.depth_cells;
+    if (![...$('tile').options].some(o=>+o.value===doc.tile_size_um))
+      $('tile').add(new Option(mm(doc.tile_size_um)+' mm',doc.tile_size_um));
+    $('tile').value=doc.tile_size_um;
+    $('thickness').value=doc.thickness_um===3000?'3.0':mm(doc.thickness_um);
+    $('create').textContent=change?'Apply changes':'Create project';
+    $('form-error').textContent='';
+    size();
+    $('settings').showModal();
+    $('name').select();
+  }
+  function material() {
+    return {name:$('name').value.trim(),width_cells:$('width').valueAsNumber,
+      depth_cells:$('depth').valueAsNumber,tile_size_um:+$('tile').value,
+      thickness_um:Math.round($('thickness').valueAsNumber*1000),layers:editing?board.doc.layers:{}};
+  }
+  function size() {
+    const doc=material();
+    $('size').textContent=doc.width_cells>0 && doc.depth_cells>0 && doc.thickness_um>0
+      ? `${inches(doc.width_cells*doc.tile_size_um)} × ${inches(doc.depth_cells*doc.tile_size_um)} in · ${maxLayers(doc)} available layers`
+      : 'Choose the number of cells and a material thickness.';
+  }
+  $('setup').oninput=()=>{
+    settingsChanged=true;
+    api.changed();
+    $('form-error').textContent='';
+    size();
+  };
+  $('settings').onclose=()=>{settingsChanged=false;};
+  $('setup').onsubmit=e=>{
+    e.preventDefault();
+    const doc=material();
+    try {
+      validate(doc);
+      if (editing) {
+        if (page==='make') present('edit');
+        board.commit(doc);
+      }
+      $('settings').close();
+      if (!editing) void run(()=>create(doc));
+    } catch(error){$('form-error').textContent=error.message;}
+  };
+
+  function present(next) {
+    page=next;
+    $('studio').dataset.page=page;
+    $('design').hidden=!['views','edit'].includes(next);
+    $('explorer').hidden=next!=='explore';
+    $('fabricate').hidden=next!=='make';
+    $('stats').hidden=next==='make';
+    $('studio').scrollTop=0;
+    for(const b of all('[data-page][type],button[data-page]')) b.setAttribute('aria-pressed',b.dataset.page===page);
+  }
+  function switchPage(next,view) {
+    return run(async()=>{
+      if (!await saves.flush()) return;
+      if (next==='make') await press.open();
+      present(next);
+      inspection.draw(next,view);
+    });
+  }
+
+  all('[data-icon]').forEach(b=>b.prepend(icon(b.dataset.icon)));
+  for(const b of all('button[data-page]')) b.onclick=()=>switchPage(b.dataset.page);
+  for(const b of all('[data-close]')) b.onclick=()=>b.closest('dialog').close();
+  for(const b of all('[data-help]')) b.onclick=()=>$('guide').showModal();
+  $('configure').onclick=()=>settings(true);
+  $('new').onclick=()=>settings(false);
+  $('archive').onclick=()=>run(()=>{archived=!archived;return shelf();});
+  $('home').onclick=()=>run(async()=>{
+    if (!await saves.flush()) return;
+    archived=false;
+    await shelf();
+  });
+  $('retry').onclick=()=>void saves.flush();
+  $('copy').onclick=()=>run(async()=>{
+    if (saves.uncertain) {
+      try {
+        await saves.reconcile();
+        if (!saves.dirty) { saves.error=null; saves.show(); return; }
+      } catch (error) { if (error.status!==409) throw error; }
+    }
+    const doc={...board.doc,name:board.doc.name.slice(0,94).trimEnd()+' copy'};
+    saves.reset(crypto.randomUUID(),doc,null);
+    board.doc=doc;
+    board.refresh();
+    if (await saves.flush()) notice('Saved as a new private project.');
+  });
+  $('reload').onclick=()=>run(async()=>{
+    if (await ask('Reload the saved draft?','This replaces your unsaved changes in this window.','Reload')) await openProject(saves.id);
+  });
+  $('discard').onclick=()=>run(async()=>{
+    if (await ask('Discard unsaved edits?','Only changes in this window will be discarded.','Discard')) await shelf();
+  });
+  compact.onchange=()=>{
+    if (!board.doc || !['edit','views'].includes(page)) return;
+    if (!compact.matches) present('edit');
+    requestAnimationFrame(()=>inspection.draw(page));
+  };
+  document.addEventListener('keydown',e=>{
+    if (!board.doc || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+    const key=e.key.toLowerCase();
+    if (key==='s') {
+      e.preventDefault();
+      if (!busy) void saves.flush();
+    } else if (!busy && page==='edit' && ['z','y'].includes(key) && !['INPUT','SELECT'].includes(e.target.tagName)) {
+      e.preventDefault();
+      board.undo(key==='y'||e.shiftKey);
+    }
+  });
+  return {
+    start:()=>run(shelf),
+    dirty:()=>saves.dirty || settingsChanged || !!board.stroke,
+    pending:()=>!!saves.pending || busy,
+    async requestClose(){
+      if (settingsChanged || busy || board.stroke) {
+        notice('Finish the current action before closing Cardboard Studio.');
+        return false;
+      }
+      return saves.flush();
+    },
+    dispose(){
+      disposed=true;
+      compact.onchange=null;
+      saves.dispose();
+      press.dispose();
+      inspection.clear();
+      board.dispose();
+      clearShelf();
+      notice('');
+      document.body.replaceChildren();
+    },
   };
 };

@@ -25,14 +25,16 @@ export class Viewer {
     this.mode='through';this.view='iso';this.navigation='fly';this.version=0;this.keys=new Set();
     this.controls.enabled=false;
     this.center=new THREE.Vector3(); this.radius=250; this.dirty=true;
-    new ResizeObserver(()=>this.resize()).observe(this.canvas.parentElement);
+    this.observer=new ResizeObserver(()=>this.resize());
+    this.observer.observe(this.canvas.parentElement);
+    this.events=new AbortController();
     this.canvas.addEventListener('keydown',e=>{
       if(!e.ctrlKey && !e.metaKey && !e.altKey && this.navigation==='fly' && /^(w|a|s|d|q|e|z|c|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(e.key)){
         this.keys.add(e.key.toLowerCase());e.preventDefault();
       }
     });
-    window.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur',()=>this.keys.clear());
+    window.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()),{signal:this.events.signal});
+    window.addEventListener('blur',()=>this.keys.clear(),{signal:this.events.signal});
     this.canvas.addEventListener('blur',()=>this.keys.clear());
     this.touches=new Map();this.touchGesture=false;
     this.canvas.style.touchAction='none';
@@ -45,7 +47,9 @@ export class Viewer {
         if(this.navigation==='fly')this.canvas.setPointerCapture(e.pointerId);
       }else{this.down={x:e.clientX,y:e.clientY};this.drag={x:e.clientX,y:e.clientY};}
     });
+    this.canvas.addEventListener('wheel',()=>this.moved=true,{passive:true});
     this.canvas.addEventListener('pointermove',e=>{
+      if(e.buttons)this.moved=true;
       if(e.pointerType==='touch'){
         if(!this.touches.has(e.pointerId))return;
         const before=[...this.touches.values()];
@@ -88,19 +92,32 @@ export class Viewer {
     this.canvas.addEventListener('pointerup',e=>release(e));
     this.canvas.addEventListener('pointercancel',e=>release(e,true));
     this.canvas.addEventListener('lostpointercapture',e=>release(e,true));
-    this.lastTime=performance.now();requestAnimationFrame(t=>this.frame(t));
+    this.lastTime=performance.now();this.frameId=requestAnimationFrame(t=>this.frame(t));
+  }
+  dispose(){
+    this.disposed=true;
+    cancelAnimationFrame(this.frameId);
+    this.events.abort();
+    this.observer.disconnect();
+    this.controls.dispose();
+    if(this.group)disposeModel(this.group);
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.doc=this.meshes=this.group=null;
   }
   resize(){
     const {width,height}=this.canvas.parentElement.getBoundingClientRect();
     if(width<=0||height<=0)return;
+    const narrower=width/height<this.camera.aspect;
     this.renderer.setSize(width,height,false);this.camera.aspect=width/height;
+    if(narrower && this.doc && !this.moved)this.preset(this.view);
     if(this.camera.isOrthographicCamera){
       const halfHeight=(this.camera.top-this.camera.bottom)/2;
       this.camera.left=-halfHeight*this.camera.aspect;this.camera.right=halfHeight*this.camera.aspect;
     }
     this.camera.updateProjectionMatrix();this.dirty=true;
   }
-  update(doc,layer,mode=this.mode,selection=null){
+  update(doc,layer,mode=this.mode,selection=null,keepCamera=false){
     this.doc=doc;this.layer=layer;this.mode=mode;
     if(this.group){this.scene.remove(this.group);disposeModel(this.group);}
     const built=modelGeometry(doc,layer,mode,selection);
@@ -116,11 +133,13 @@ export class Viewer {
     this.group.add(new THREE.LineSegments(grid,new THREE.LineBasicMaterial({color:0xc1cbb7})));
     this.group.add(new THREE.AxesHelper(Math.min(w,d)*.15));
     this.bounds=box;box.getCenter(this.center);this.radius=Math.max(box.getSize(new THREE.Vector3()).length()/2,side*2);
-    this.controls.target.copy(this.center);
+    if(!keepCamera)this.controls.target.copy(this.center);
     document.querySelector('#empty-view').hidden=this.cells.length>0;
-    this.preset(this.view);this.dirty=true;
+    if(!keepCamera)this.preset(this.view);
+    this.dirty=true;
   }
   preset(view){
+    this.moved=false;
     const vectors={iso:[1,.9,1],front:[0,0,-1],back:[0,0,1],left:[-1,0,0],right:[1,0,0],top:[0,1,0],bottom:[0,-1,0]};
     this.view=vectors[view]?view:'iso';
     // Directional inspection is truly orthographic: a high floating tile must
@@ -134,6 +153,7 @@ export class Viewer {
     const direction=new THREE.Vector3(...vectors[this.view]).normalize();
     const fov=38*Math.PI/180,fit=Math.min(fov,2*Math.atan(Math.tan(fov/2)*this.camera.aspect));
     const distance=this.radius/Math.sin(fit/2)*1.08;
+    this.camera.zoom=1;
     this.camera.up.set(0,1,0);
     if(this.view==='top')this.camera.up.set(0,0,-1);
     if(this.view==='bottom')this.camera.up.set(0,0,1);
@@ -168,9 +188,12 @@ export class Viewer {
     document.querySelector('#camera-help').textContent=mode==='fly'?'Click canvas, then WASD to move \u00b7 Q/E down/up \u00b7 Z/C turn \u00b7 Drag to look \u00b7 Two fingers pan / pinch to move':'Drag to orbit \u00b7 Right-drag to pan \u00b7 Scroll to zoom \u00b7 Two fingers pan / pinch to zoom';
   }
   frame(time){
+    if(this.disposed)return;
     const dt=Math.min((time-this.lastTime)/1000,.05);this.lastTime=time;
+    if(!this.canvas.clientWidth){this.keys.clear();this.frameId=requestAnimationFrame(t=>this.frame(t));return;}
     if(this.navigation==='orbit')this.controls.update();
     else if(this.keys.size){
+      this.moved=true;
       const speed=this.radius*1.3*dt;
       const k=this.keys;
       this.camera.translateZ(((k.has('s')?1:0)-(k.has('w')?1:0))*speed);
@@ -185,6 +208,6 @@ export class Viewer {
       this.renderer.render(this.scene,this.camera);
       this.canvas.dataset.renderVersion=String(++this.version);this.status.textContent='Ready';this.dirty=false;
     }
-    requestAnimationFrame(t=>this.frame(t));
+    this.frameId=requestAnimationFrame(t=>this.frame(t));
   }
 }

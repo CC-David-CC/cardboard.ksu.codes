@@ -1,0 +1,230 @@
+import {$,element,label,notice} from './ui.js';
+
+function draw(parent,kind,props) {
+  const node=document.createElementNS('http://www.w3.org/2000/svg',kind);
+  for (const [key,value] of Object.entries(props)) node.setAttribute(key,value);
+  parent.append(node);
+  return node;
+}
+function interactive(node,title,action) {
+  node.setAttribute('aria-label',title);
+  node.setAttribute('role','button');
+  node.setAttribute('tabindex','0');
+  draw(node,'title',{}).textContent=title;
+  node.onclick=action;
+  node.onkeydown=e=>{ if (['Enter',' '].includes(e.key)){e.preventDefault();action();} };
+}
+
+// Reconstruct interior grid edges for hit testing on one enlarged piece.
+// The server checks every explicit choice against the authorized component.
+function candidates(p,side) {
+  const result=[];
+  const inside=(x,y)=>{
+    let odd=false;
+    for (const ring of p.cuts) for (let i=0;i<ring.length;i++) {
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      if (a[0]===b[0] && a[0]>x && (a[1]>y)!==(b[1]>y)) odd=!odd;
+    }
+    return odd;
+  };
+  for (let y=0;y<p.height_um/side;y++) for(let x=0;x<p.width_um/side;x++) {
+    const u=p.x_um+x*side, v=p.y_um+y*side, cx=u+side/2, cy=v+side/2;
+    if(!inside(cx,cy)) continue;
+    const key=[p.layer,p.origin_cells[0]+x,p.origin_cells[1]+y];
+    if(x && inside(cx-side,cy)) result.push({key:[...key,'v'],a:[u,v],b:[u,v+side]});
+    if(y && inside(cx,cy-side)) result.push({key:[...key,'h'],a:[u,v],b:[u+side,v]});
+  }
+  return result;
+}
+
+export class Press {
+  constructor(api,queue,run) {
+    Object.assign(this,{api,queue,run});
+    this.urls=new Set();
+    this.choices=new Map();
+    $('draft').onclick=()=>run(()=>this.select('draft'));
+    $('approved').onclick=()=>run(()=>this.select('approved'));
+    $('approve').onclick=()=>run(async()=>{
+      if (!await queue.flush()) return;
+      this.review=await api.command('project-approve',this.identity());
+      await this.select('approved');
+      notice(`Revision ${this.review.approved} approved. Your next edit starts a new draft.`);
+    });
+    $('history').onclick=()=>run(()=>this.history());
+    $('bed').onchange=()=>run(()=>this.load($('bed').value,0));
+    $('prev-sheet').onclick=()=>this.page(this.index-1);
+    $('next-sheet').onclick=()=>this.page(this.index+1);
+    $('scoring').onclick=()=>{
+      if (this.piece) this.piece=null;
+      else this.scoring=!this.scoring;
+      this.render();
+    };
+    for (const type of ['ai','pdf','zip']) $(type).onclick=()=>run(()=>this.download(type));
+  }
+  identity() {
+    return {project:this.queue.id,expectedRevision:this.queue.revision};
+  }
+  async open() {
+    this.review=await this.api.command('project-review',this.identity());
+    await this.select(this.review.approvedRevision===this.queue.revision?'approved':'draft');
+  }
+  async select(version,fromHistory) {
+    const token=version==='draft'?this.queue.revision:version==='approved'
+      ?this.review.approvedRevision:fromHistory.acceptedRevision;
+    const edition={project:this.queue.id,version,expectedRevision:token};
+    await this.load($('bed').value,0,edition);
+  }
+  async load(bed,index,edition=this.edition,scores=this.choices.get(edition.expectedRevision)||[]) {
+    const changed=edition!==this.edition;
+    let job;
+    try {
+      job=await this.api.command('project-layout',{...edition,bed,scores});
+      if (edition.version==='approved' && job.source_sha256!==this.review.approvedDigest)
+        throw Error('The approved model could not be verified.');
+    } catch(error){
+      if(this.job) $('bed').value=this.job.bed;
+      throw error;
+    }
+    this.job=job;
+    this.edition=edition;
+    this.choices.set(edition.expectedRevision,scores);
+    this.scores=scores;
+    if (changed || bed!==this.bed) {
+      this.piece=null;
+      this.scoring=false;
+    }
+    this.bed=bed;
+    const {approved,approvedRevision,ordinal}=this.review;
+    const {version}=edition;
+    const locked=approvedRevision===this.queue.revision;
+    $('approval-status').textContent=locked?`Revision ${ordinal} approved`:
+      approved?`Draft r${ordinal} · Approved r${approved} preserved`:`Draft r${ordinal} · Check the pieces before approval.`;
+    $('approved').hidden=!approved;
+    $('editions').hidden=!approved && version!=='history';
+    $('draft').setAttribute('aria-pressed',version==='draft');
+    $('approved').setAttribute('aria-pressed',version==='approved');
+    $('approve').hidden=locked || version!=='draft';
+    label($('approve'),`Approve revision ${ordinal}`,'check');
+    $('edition-name').textContent=`${{draft:'Draft', approved:'Approved', history:'Saved'}[version]} · r${job.source_revision}`;
+    $('pdf').dataset.testid=`download-${version}-pdf`;
+    $('zip').dataset.testid=`download-${version}-bundle`;
+    $('ai').dataset.testid=`download-${version}-ai`;
+    this.page(index,!!this.piece);
+  }
+  page(index,preserve=false) {
+    this.index=index;
+    if (!preserve) this.piece=null;
+    this.render();
+  }
+  render() {
+    const svg=$('layout'), job=this.job, list=job.sheets, sheet=list[this.index];
+    const text=$('score-help'), message=$('layout-message');
+    $('sheet-info').textContent=sheet?`${sheet.number} of ${list.length}`:'No sheets';
+    $('prev-sheet').disabled=!sheet || this.index===0;
+    $('next-sheet').disabled=!sheet || this.index===list.length-1;
+    $('scoring').disabled=$('ai').disabled=!sheet;
+    $('scoring').setAttribute('aria-pressed',this.scoring);
+    $('scoring').textContent=this.piece?'Whole sheet':this.scoring?'Done scoring':'Add scores';
+    label($('ai'),list.length>1?`Download sheet ${sheet.number} .ai`:'Download sheet .ai','download');
+    $('quantity').textContent=`${job.piece_count} ${job.piece_count===1?'piece':'pieces'} total · ${job.score_count} ${job.score_count===1?'score':'scores'}`;
+    svg.replaceChildren();
+    message.hidden=!!sheet;
+    if (!sheet) {
+      message.textContent='Draw a few cells to create your first laser sheet.';
+      text.textContent='Paper plans and the project kit are still available.';
+      return;
+    }
+    const width=sheet.width_um, height=sheet.height_um, margin=job.margin_um;
+    const focus=sheet.placements.find(p=>p.id===this.piece);
+    const gap=Math.max(width,height)*.042;
+    const pad=Math.max(focus?.width_um,focus?.height_um)*.1;
+    svg.setAttribute('viewBox',(focus?[focus.x_um-pad,focus.y_um-pad,focus.width_um+2*pad,focus.height_um+2*pad]
+      :[-gap,-gap,width+gap*2,height+gap*2]).join(' '));
+    svg.setAttribute('role',this.scoring?'group':'img');
+    if (!focus) {
+      draw(svg,'rect',{width,height,fill:'#fffefb'});
+      draw(svg,'rect',{x:margin,y:margin,width:width-2*margin,height:height-2*margin,class:'guide'});
+    }
+    for (const p of focus?[focus]:sheet.placements) {
+      const path=draw(svg,'path',{d:p.cuts.map(ring=>'M'+ring.join('L')+'Z').join(' '),class:'path','fill-rule':'evenodd'});
+      draw(path,'title',{}).textContent=`${p.id} · Layer ${p.layer}`;
+      if (this.scoring && !focus) {
+        path.classList.add('choice');
+        interactive(path,'Score '+p.id,()=>{this.piece=p.id;this.render();});
+      }
+      if (focus) {
+        path.classList.add('focused');
+        const edges=candidates(p,job.tile_size_um);
+        for (const edge of edges) draw(svg,'path',{d:'M'+edge.a+'L'+edge.b,class:'edge'});
+        text.textContent=edges.length?
+          `${p.id} · Select a dashed edge to score it. Select yellow to undo. These marks apply only to this export.`:
+          `${p.id} is one cell. Choose a larger piece to add scores.`;
+        for (const {key,a,b} of edges) {
+          const mark=String(key);
+          const hit=draw(svg,'path',{class:'hit',d:'M'+a+'L'+b,'stroke-width':job.tile_size_um*.32,fill:'none'});
+          const selected=this.scores.some(existing=>String(existing)===mark);
+          hit.setAttribute('aria-pressed',selected);
+          interactive(hit,`Score ${key[3]==='v'?'vertical':'horizontal'} edge ${key[1]}, ${key[2]}`,()=>{
+            const scores=selected?this.scores.filter(row=>String(row)!==mark):[...this.scores,key];
+            this.run(()=>this.load(this.bed,this.index,this.edition,scores));
+          });
+        }
+      }
+      for (const [a,b] of p.scores) draw(svg,'path',{d:'M'+a+'L'+b,class:'path score','pointer-events':'none'});
+    }
+    if (!focus) text.textContent=this.scoring?'Choose a piece to enlarge, then pick individual grid edges.':
+      `${sheet.placements.length} on this sheet · ${width/25400} × ${height/25400} in · ${job.score_count?'Scores apply to this export only.':'Interior cell edges stay uncut.'}`;
+  }
+  async history(before=null) {
+    const rows=await this.api.command('project-history',{project:this.queue.id,expectedRevision:before});
+    if (before===null) $('edits').replaceChildren();
+    for (const row of rows.editions) {
+      const b=element('button');
+      const state=row.approvedDigest?'Approved':row.acceptedRevision===this.queue.revision?'Draft':'Saved';
+      b.append(element('strong','',`${state} r${row.ordinal} · ${row.title}`),
+        element('span','small',new Date(row.date).toLocaleString()));
+      b.onclick=()=>{
+        $('revisions').close();
+        this.run(()=>this.select(row.acceptedRevision===this.review.approvedRevision?'approved':
+          row.acceptedRevision===this.queue.revision?'draft':'history',row));
+      };
+      $('edits').append(b);
+    }
+    $('older').hidden=!rows.next;
+    $('older').onclick=()=>this.run(()=>this.history(rows.next));
+    if (!$('revisions').open) $('revisions').showModal();
+  }
+  async download(format) {
+    if (!await this.queue.flush()) return;
+    const fields={...this.edition,format};
+    if (format!=='pdf') Object.assign(fields,{bed:this.bed,scores:this.scores});
+    if (format==='ai') fields.sheet=this.index+1;
+    notice('Preparing your '+format.toUpperCase()+'…');
+    const bytes=await this.api.binary('project-export',fields);
+    const type={ai:'application/postscript',pdf:'application/pdf',zip:'application/zip'}[format];
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
+    this.urls.add(url);
+    const a=element('a');
+    a.href=url;
+    const name=this.queue.doc.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,65);
+    const sheet=format==='ai'?'-sheet-'+String(fields.sheet).padStart(2,'0'):'';
+    a.download=`${name}-${fields.version}-r${this.job.source_revision}${sheet}.${format}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    notice(`Download ready · ${a.download}`);
+    setTimeout(()=>{URL.revokeObjectURL(url);this.urls.delete(url);},30000);
+  }
+  clear() {
+    this.choices.clear();
+    this.edition=this.job=this.review=this.piece=this.scores=null;
+    $('layout').replaceChildren();
+    $('edits').replaceChildren();
+    $('bed').value='24x36';
+  }
+  dispose() {
+    this.clear();
+    for (const url of this.urls) URL.revokeObjectURL(url);
+    this.urls.clear();
+  }
+}

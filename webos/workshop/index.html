@@ -1,8 +1,235 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Cardboard Studio</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="module" src="./studio.js"></script></head>
-<body><h1>Cardboard Studio</h1><section id="projects"></section>
-<form id="new"><label>Project name <input id="name" required maxlength="100"></label><button>Create</button></form>
-<section hidden id="editor"><h2></h2><div id="grid" style="display:grid;grid-template-columns:repeat(16,24px)"></div></section>
-<output id="status"></output></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cardboard Studio</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.js"></script>
+</head>
+<body>
+<main id="app">
+  <section id="shelf" class="page">
+    <header class="bar">
+      <div class="brand"><span class="logo" data-icon="layers"></span>Cardboard Studio</div>
+      <div class="grow"></div>
+      <button class="quiet" data-help data-icon="help">Quick guide</button>
+    </header>
+    <div class="scroll">
+      <div class="library">
+        <div class="heading">
+          <div><p class="eyebrow" data-icon="lock">Private workspace</p><h1 id="shelf-title">My projects</h1></div>
+          <button id="new" class="primary large" data-icon="plus">New project</button>
+        </div>
+        <div class="row"><p id="shelf-info" role="status">Opening your workspace…</p>
+          <button id="archive" class="quiet" data-icon="archive">Archive</button></div>
+        <div id="projects" class="cards"></div>
+        <button id="more" hidden>Show more projects</button>
+        <div id="starters" hidden>
+          <div class="section-title"><h2>Start with a study</h2><p>Choose a model to make your own private copy.</p></div>
+          <div class="cards" id="studies"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="project" class="page" hidden>
+    <header class="bar">
+      <button class="quiet back" id="home" data-icon="back" aria-label="My projects" title="My projects"></button>
+      <button id="configure" class="quiet" title="Project name, grid and material">
+        <span id="project-title" data-testid="project-title"></span><span data-icon="pencil"></span>
+      </button>
+      <div id="save"><span id="save-status" role="status" data-testid="save-status"></span>
+        <span id="countdown" title="Autosave checks every 30 seconds"></span></div>
+      <nav id="tabs" aria-label="Studio">
+        <button data-page="edit" data-icon="grid">Design</button>
+        <button data-page="views" data-icon="views" id="show-views">Views</button>
+        <button data-page="explore" data-icon="cube">Explore<span class="wide"> 3D</span></button>
+        <button data-page="make" data-icon="sheet">Fabricate</button>
+      </nav>
+      <button class="quiet" id="help" aria-label="Quick guide" title="Quick guide" data-help data-icon="help"></button>
+    </header>
+    <div id="recovery" hidden role="alert">
+      <span id="problem"></span>
+      <button id="retry">Retry save</button><button id="copy">Save as new</button>
+      <button id="reload">Reload saved</button><button id="discard">Discard edits</button>
+    </div>
+    <div id="studio" class="scroll" data-page="edit">
+      <div id="design">
+        <section id="board" class="panel">
+          <div class="section-bar">
+            <div class="row history-tools">
+              <button id="undo" data-icon="undo" aria-label="Undo" title="Undo (Ctrl Z)" data-testid="undo"></button>
+              <button id="redo" data-icon="redo" aria-label="Redo" title="Redo (Ctrl Shift Z)" data-testid="redo"></button>
+            </div>
+            <div class="row stepper">
+              <button id="prev" data-icon="left" aria-label="Previous layer" title="Previous layer" data-testid="layer-previous"></button>
+              <label>Layer <input id="level" type="number" min="0" data-testid="layer-number"></label>
+              <button id="next" data-icon="right" aria-label="Next layer" title="Next layer" data-testid="layer-next"></button>
+            </div>
+            <div class="row layer-actions">
+              <button id="add" data-icon="plus" aria-label="Add layer" title="Go to next empty layer"><span>Add</span></button>
+              <button id="repeat" data-icon="layers" aria-label="Repeat layer" title="Repeat layer" data-testid="layer-duplicate"><span>Repeat</span></button>
+            </div>
+          </div>
+          <div id="drawing">
+            <div id="tools" role="toolbar" aria-label="Building tools"></div>
+            <div id="workspace">
+              <div class="options">
+                <div id="tool-settings">
+                  <label id="sill-group">Sill <input type="number" id="sill" value="2" min="1" step="1"></label>
+                  <label id="height-group"><span>Height</span> <input type="number" id="height" value="1" min="1" step="1"></label>
+                  <span id="rise"></span>
+                </div>
+                <label id="ghost-group"><input type="checkbox" id="ghost" checked> Trace below</label>
+              </div>
+              <p id="hint"></p>
+              <div id="paper">
+                <div id="drawing-area">
+                  <div id="grid" role="grid" aria-label="Layer drawing grid" data-testid="grid-editor"></div>
+                </div>
+              </div>
+              <div class="footer">
+                <span id="position"></span><div class="grow"></div>
+                <button id="smaller" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button>
+                <button id="fit" title="Fit grid">Fit</button>
+                <button id="bigger" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="model" class="panel">
+          <div class="section-bar">
+            <h2>Model</h2>
+            <select id="show" aria-label="Model visibility">
+              <option value="all">All layers</option><option value="through">Through layer</option><option value="single">Current layer</option>
+            </select>
+            <button id="expand" data-icon="expand">Explore 3D</button>
+          </div>
+          <div id="tiles">
+            <canvas id="tiled-canvas" aria-label="Isometric, front and right views" data-testid="tiled-canvas"></canvas>
+            <button data-tile-view="iso">Isometric</button>
+            <button data-tile-view="front">Front</button>
+            <button data-tile-view="right">Right</button>
+            <div id="empty-tiles" class="empty" hidden><span data-icon="layers"></span><strong>Your model will appear here</strong><span>Try an outline on the grid.</span></div>
+          </div>
+          <div class="footer"><span id="render-status" data-testid="render-status"></span>
+            <span>Pick a piece to find its layer</span></div>
+        </section>
+      </div>
+      <section id="explorer" class="panel" hidden>
+        <div class="section-bar">
+          <div class="row" id="navigation">
+            <button id="mode-orbit" data-testid="mode-orbit">Orbit</button><button id="mode-fly" data-testid="mode-fly">Fly</button>
+          </div>
+          <div id="visibility" class="row"></div>
+          <div class="row">
+            <button id="reset" data-icon="reset" aria-label="Reset camera" title="Reset camera"></button>
+            <button id="fullscreen" data-icon="expand" aria-label="Fullscreen" title="Fullscreen"></button>
+            <button id="exit" data-icon="close" aria-label="Back to design" title="Back to design"></button>
+          </div>
+        </div>
+        <div id="viewer-camera" data-testid="viewer-camera"></div>
+        <div id="viewport">
+          <canvas id="viewer-canvas" tabindex="0" data-testid="viewer-canvas"></canvas>
+          <div id="empty-view" class="empty" hidden>No pieces in this view</div>
+          <span id="picked"></span>
+        </div>
+        <div class="footer"><span id="explorer-render-status"></span><span id="camera-help"></span></div>
+      </section>
+      <section id="fabricate" hidden>
+        <section class="panel" id="sheet-panel">
+          <div class="section-bar">
+            <h2 id="edition-name">Draft</h2><button id="history" data-icon="history">History</button>
+          </div>
+          <div id="stock">
+            <label>Sheet size
+              <select id="bed"><option value="24x36">24 × 36 in</option><option value="36x48">36 × 48 in</option></select>
+            </label>
+            <div class="row stepper">
+              <button id="prev-sheet" data-icon="left" aria-label="Previous sheet"></button>
+              <span id="sheet-info" role="status"></span>
+              <button id="next-sheet" data-icon="right" aria-label="Next sheet"></button>
+            </div>
+          </div>
+          <div id="sheet-view">
+            <svg id="layout" role="img" aria-label="Laser sheet preview"></svg>
+            <p id="layout-message" class="empty" hidden></p>
+          </div>
+          <div class="footer" id="legend">
+            <span class="cut-key">Cut</span><span class="score-key">Score</span>
+            <span id="quantity"></span><div class="grow"></div><button id="scoring" aria-pressed="false">Add scores</button>
+          </div>
+          <p class="caption" id="score-help"></p>
+        </section>
+        <aside class="panel" id="kit">
+          <p class="eyebrow">KSU Digital Fabrication Lab</p>
+          <h2>Prepare your sheets</h2>
+          <p id="approval-status" data-testid="approval-status"></p>
+          <div class="row" id="editions"><button id="draft">Draft</button><button id="approved">Approved</button></div>
+          <button id="approve" data-testid="approve" data-icon="check">Approve this revision</button>
+          <div id="downloads">
+            <button id="ai" class="primary" data-icon="download">Download sheet .ai</button>
+            <button id="pdf" data-icon="paper">Print plans .pdf</button>
+            <button id="zip" data-icon="archive">Complete kit .zip</button>
+          </div>
+          <p class="small">The kit includes every laser sheet, paper plans, assembly sequence and project data.</p>
+          <div class="details">
+            <h3>Before you cut</h3>
+            <p>Use each AI sheet once at actual size. Repeated layers are included. The preview makes the paths thicker so you can see them.</p>
+            <p>For paper plans, print at 100% and measure the 1-inch calibration square. Check materials and setup with the lab.</p>
+            <p class="small">1:1 scale · ⅛ in margins · 0.001 mm strokes · No fill · No kerf adjustment</p>
+          </div>
+        </aside>
+      </section>
+    </div>
+    <div id="stats">
+      <span id="footprint"></span><span id="material"></span><span id="elevation"></span>
+      <span id="level-info"></span><span id="cell-info"><strong id="tile-total" data-testid="tile-total"></strong> cells</span>
+      <span><strong id="piece-total" data-testid="piece-total"></strong> cut pieces</span>
+    </div>
+  </section>
+</main>
+<dialog id="settings" aria-labelledby="form-title">
+  <form id="setup">
+    <div class="row"><p class="eyebrow">Grid &amp; material</p><button type="button" data-icon="close" data-close aria-label="Cancel"></button></div>
+    <h2 id="form-title">New project</h2>
+    <label>Project name<input id="name" data-testid="new-project-name" required maxlength="100" autocomplete="off"></label>
+    <div class="pair">
+      <label>Cell size<select id="tile" data-testid="new-project-tile-size"><option value="6350">¼ in · 6.35 mm</option><option value="12700" selected>½ in · 12.7 mm</option><option value="25400">1 in · 25.4 mm</option></select></label>
+      <label>Thickness (mm)<input id="thickness" type="number" step=".001" min=".001" max="304.8" value="3.0" required data-testid="new-project-thickness"></label>
+      <label>Width (cells)<input id="width" type="number" min="1" max="48" value="16" required data-testid="new-project-width"></label>
+      <label>Depth (cells)<input id="depth" type="number" min="1" max="48" value="20" required data-testid="new-project-depth"></label>
+    </div>
+    <p id="size"></p><p id="form-error" class="error" role="alert"></p>
+    <button id="create" class="primary large" type="submit" data-testid="create-project">Create project</button>
+  </form>
+</dialog>
+<dialog id="copies" aria-labelledby="copies-title">
+  <form id="stack">
+    <div class="row"><p class="eyebrow">Stack</p><button type="button" data-icon="close" data-close aria-label="Cancel"></button></div>
+    <h2 id="copies-title">Repeat layer</h2>
+    <label>Additional copies<input id="copies-number" type="number" min="1" value="1" required></label>
+    <p id="stack-info"></p><p class="error" id="stack-error" role="alert"></p>
+    <button class="primary" id="duplicate" type="submit">Repeat layer</button>
+  </form>
+</dialog>
+<dialog id="revisions" aria-labelledby="revision-title">
+  <div class="row"><h2 id="revision-title">Revision history</h2><button data-icon="close" data-close aria-label="Close"></button></div>
+  <p>Choose a saved revision to preview its sheets. Your current draft stays intact.</p>
+  <div id="edits"></div><button id="older">Show earlier revisions</button>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="row"><p class="eyebrow">Quick guide</p><button data-icon="close" data-close aria-label="Close"></button></div>
+  <h2 id="guide-title">Build one layer at a time</h2>
+  <h3>Start a room</h3><p>Select Outline, choose a height in layers and drag between opposite corners. Use Wall for straight partitions. A layer is one sheet of cardboard. Layer 0 is the ground.</p>
+  <h3>Let light in</h3><p>With the ground layer selected, drag Door or Window along a wall. Sill counts the layers below the window. Add a layer above the walls, then drag Slab across the room for a roof.</p>
+  <h3>Shape a site</h3><p>Drag Terrain to make nested steps. Each level moves in one grid cell. Use Draw to change a contour or Repeat to thicken a layer.</p>
+  <h3>Check the structure</h3><p>Side-by-side cells become one piece. Corners stay separate. Empty levels leave air gaps. Plan supports for any floating pieces.</p>
+  <h3>Shortcuts</h3><p>Use arrow keys on the grid and Space to draw. Undo with Ctrl Z, redo with Ctrl Shift Z and save with Ctrl S. On Mac, use Command.</p>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2><p id="confirm-info"></p>
+  <div class="row"><button data-close>Cancel</button><button id="confirm-yes" class="primary"></button></div>
+</dialog>
+<div id="notice" hidden role="status"></div>
+</body></html>

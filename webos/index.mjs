@@ -14,10 +14,42 @@ export function mount(host) {
   frame.title = 'Cardboard Studio';
   frame.allowFullscreen = true;
   frame.style.cssText = 'flex:1;width:100%;height:100%;border:0';
-  let workshop, context;
+  let workshop, context, disposed=false, revision=0;
+  const changes=new Set();
+  function changed() {
+    revision++;
+    for (const listener of changes) listener();
+  }
+  const lifecycle={
+    snapshot:()=>({revision, dirty:!!workshop?.dirty(), pending:!!workshop?.pending()}),
+    subscribe(listener) { changes.add(listener); return ()=>changes.delete(listener); },
+    async quiesce() {
+      if (workshop?.dirty() || workshop?.pending()) throw Error('Finish edits in Cardboard Studio first.');
+      frame.inert=true;
+      return {release:()=>{frame.inert=false;}};
+    }
+  };
+  function protect(event) {
+    if (workshop?.dirty() || workshop?.pending()) {
+      event.preventDefault();
+      event.returnValue='';
+    }
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed=true;
+    window.removeEventListener('beforeunload',protect);
+    workshop?.dispose();
+    workshop=context=null;
+    changes.clear();
+    element.replaceChildren();
+  }
+  window.addEventListener('beforeunload',protect);
+  host.signal.addEventListener('abort',dispose,{once:true});
   function check() {
-    if (host.signal.aborted || session !== host.session() || owner !== host.storage.workspaceOwner()
+    if (disposed || host.signal.aborted || session !== host.session() || owner !== host.storage.workspaceOwner()
         || (context && (!context.valid() || context.owner !== owner))) {
+      dispose();
       throw new DOMException('The Cardboard session ended.', 'AbortError');
     }
   }
@@ -41,6 +73,14 @@ export function mount(host) {
     context = await host.storage.workspaceFileContext();
     check();
     workshop = frame.contentWindow.createWorkshop({
+      changed,
+      valid:check,
+      command:(operation,fields={})=>run(files=>files.request(operation,{...fields,resource})),
+      binary:(operation,fields)=>run(async files=>{
+        const result=await files.request(operation,{...fields,resource},null,true);
+        if (result.acceptedRevision!==fields.expectedRevision) throw Error('Unexpected download revision.');
+        return result.data;
+      }),
       list:after => run(files => projects.list(files, after)),
       open:(id, revision) => run(files => projects.open(files, id, revision)),
       save:params => run(files => projects.save(files, params)),
@@ -50,12 +90,8 @@ export function mount(host) {
     if (error.name !== 'AbortError') element.textContent = 'Could not open Cardboard Studio. '+error.message;
   });
   return {
-    element, ready,
+    element, ready, lifecycle, dispose,
     focus:() => frame.focus(),
-    requestClose:async () => !workshop || await workshop.flush(),
-    dispose() {
-      workshop?.dispose();
-      element.replaceChildren();
-    }
+    requestClose:async () => !workshop || await workshop.requestClose(),
   };
 }

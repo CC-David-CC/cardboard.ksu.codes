@@ -11,7 +11,8 @@ export class TiledViewer {
     this.scene=new THREE.Scene();this.scene.add(new THREE.HemisphereLight(0xfff9e9,0x68715d,2.7));
     const light=new THREE.DirectionalLight(0xffffff,3.2);light.position.set(-200,500,-100);this.scene.add(light);
     this.version=0;
-    new ResizeObserver(()=>this.draw()).observe(this.host);
+    this.observer=new ResizeObserver(()=>this.draw());
+    this.observer.observe(this.host);
     for(const button of this.host.querySelectorAll('[data-tile-view]'))button.onclick=()=>onExpand(button.dataset.tileView);
     this.canvas.onclick=e=>{
       if(!this.views)return;
@@ -22,17 +23,24 @@ export class TiledViewer {
       const hit=ray.intersectObjects(this.built.meshes)[0];if(hit)onPick(hit.object.userData.faceCells[hit.faceIndex]);
     };
   }
-  update(doc,layer,mode,selection){
+  dispose(){
+    this.observer.disconnect();
+    this.canvas.onclick=null;
+    for(const button of this.host.querySelectorAll('[data-tile-view]'))button.onclick=null;
+    if(this.built)disposeModel(this.built.group);
+    this.built=this.views=null;
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+  update(doc,layer,mode,selection,visibility='through'){
     if(this.built){this.scene.remove(this.built.group);disposeModel(this.built.group);}
-    // The small views always stack through the selected layer; exploration
-    // visibility options only affect the separate large inspector.
-    this.built=modelGeometry(doc,layer,'through',selection);this.scene.add(this.built.group);
+    this.built=modelGeometry(doc,layer,visibility,selection);this.scene.add(this.built.group);
     this.canvas.dataset.pieceCount=String(this.built.meshes.length);
     document.querySelector('#empty-tiles').hidden=this.built.cells.length>0;this.draw();
   }
   draw(){
     if(!this.built)return;
-    const {width:w,height:h}=this.host.getBoundingClientRect();if(!w||!h)return;
+    const {width:w,height:h}=this.host.getBoundingClientRect();if(w<2||h<90)return;
     this.renderer.setSize(w,h,false);this.renderer.setScissorTest(false);
     this.renderer.setViewport(0,0,w,h);this.renderer.clear();this.renderer.setScissorTest(true);
     const bottom=Math.floor(h*.42),left=Math.floor(w/2);
