@@ -90,7 +90,7 @@ small,.small,.caption{font-size:12px;color:var(--muted)}
 #tools button .icon{width:20px;height:20px}
 #tools button[aria-pressed=true]{background:#e1eee7;color:#1a5444;border-color:#b4cbbf;font-weight:700}
 #tools button[data-tool=erase][aria-pressed=true]{background:#fbe6d8;border-color:#dfbba8;color:#862e0d}
-#workspace{min-width:0;flex:1;display:flex;flex-direction:column}
+#workspace{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column}
 .options{min-height:46px;padding:6px 15px;justify-content:space-between;flex-wrap:wrap}
 #tool-settings{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #rise{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -268,7 +268,7 @@ form button[type=submit]{width:100%;margin-top:15px}
   #starters{margin-top:20px;padding-top:21px}
   #shelf .quiet{font-size:12px;padding-inline:5px}
   #drawing{flex-direction:column}
-  #tools{height:auto;width:100%;border-right:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(5,1fr);grid-auto-rows:40px;padding:4px}
+  #tools{height:auto;flex:none;width:100%;border-right:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(5,1fr);grid-auto-rows:40px;padding:4px}
   #tools button{width:100%;font-size:11px;gap:2px}
   #tools button .icon{width:17px;height:17px}
   .layer-actions button span{display:none}
@@ -285,8 +285,8 @@ form button[type=submit]{width:100%;margin-top:15px}
   .options label,#tool-settings label,.stepper label,#stock label{font-size:12px;gap:4px}
   #rise{font-size:11px}
   #hint{min-height:25px;padding:3px 8px 6px}
-  #paper{min-height:235px}
-  #design{min-height:530px}
+  #paper{min-height:165px}
+  #design{min-height:465px}
   .footer{padding-inline:8px}
   #stats{font-size:11px;padding:5px 8px;column-gap:10px}
   #tabs button{font-size:12px;gap:4px;padding-inline:4px}

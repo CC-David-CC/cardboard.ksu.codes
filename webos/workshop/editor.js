@@ -100,16 +100,20 @@ export class Board {
       e.preventDefault();
       if (e.touches.length>1) {
         this.cancel();
-        const paper=$('paper');
-        const [a,b]=e.touches;
-        this.pan={x:(a.clientX+b.clientX)/2+paper.scrollLeft,
-                  y:(a.clientY+b.clientY)/2+paper.scrollTop};
+        const [a,b]=e.touches,rect=grid.getBoundingClientRect();
+        this.pan={x:((a.clientX+b.clientX)/2-rect.left)/rect.width,
+                  y:((a.clientY+b.clientY)/2-rect.top)/rect.height,
+                  distance:Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)),zoom:this.zoom};
       }
     },{passive:false});
     grid.addEventListener('touchmove',e=>{
       if (!this.pan || e.touches.length!==2) return;
       const [a,b]=e.touches;
-      $('paper').scrollTo(this.pan.x-(a.clientX+b.clientX)/2,this.pan.y-(a.clientY+b.clientY)/2);
+      const distance=Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY);
+      this.fit(this.pan.zoom*distance/this.pan.distance,false);
+      const rect=grid.getBoundingClientRect();
+      $('paper').scrollBy(rect.left+rect.width*this.pan.x-(a.clientX+b.clientX)/2,
+                          rect.top+rect.height*this.pan.y-(a.clientY+b.clientY)/2);
     });
     grid.ontouchcancel=grid.ontouchend=e=>{ if (!e.touches.length) this.pan=null; };
     grid.onpointerdown=e=>this.startStroke(e);
@@ -303,7 +307,7 @@ export class Board {
     }
   }
 
-  fit(zoom) {
+  fit(zoom,center=true) {
     const paper=$('paper');
     if (!this.doc || !paper.clientWidth || !paper.clientHeight) return;
     const cx=(paper.scrollLeft+paper.clientWidth/2)/Math.max(1,paper.scrollWidth);
@@ -314,7 +318,7 @@ export class Board {
     const size=Math.min((paper.clientWidth-56)/w,(paper.clientHeight-54)/h)*this.zoom;
     $('grid').style.width=Math.max(1,Math.floor(w*size))+'px';
     $('grid').style.height=Math.max(1,Math.floor(h*size))+'px';
-    if (changed) paper.scrollTo(cx*paper.scrollWidth-paper.clientWidth/2,cy*paper.scrollHeight-paper.clientHeight/2);
+    if (changed && center) paper.scrollTo(cx*paper.scrollWidth-paper.clientWidth/2,cy*paper.scrollHeight-paper.clientHeight/2);
     $('smaller').disabled=this.zoom===1;
     $('bigger').disabled=this.zoom===5;
     $('fit').textContent=this.zoom===1?'Fit':Math.round(this.zoom*100)+'%';
