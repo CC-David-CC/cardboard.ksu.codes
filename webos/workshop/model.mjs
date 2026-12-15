@@ -9,6 +9,17 @@ export const inches = um => Number((um/25400).toFixed(4));
 export const mm = um => Number((um/1000).toFixed(3));
 export const count = doc => Object.values(doc.layers).reduce((n,cells)=>n+cells.length,0);
 
+// Suggest names for new drafts only. Revisions always follow the project ID.
+export function suggestName(base, titles) {
+  const used=new Set(Array.from(titles, title=>title.toLowerCase()));
+  let name=base;
+  for (let n=2;used.has(name.toLowerCase());n++) {
+    const suffix=' '+n;
+    name=[...base].slice(0,100-suffix.length).join('').trimEnd()+suffix;
+  }
+  return name;
+}
+
 // Keep one interactive operation within the same work budget as fabrication.
 // Occupied levels are counted separately from the height of a sparse stack.
 function checkSize(levels, cells) {

@@ -1,5 +1,5 @@
 import {$,all,ask,element,errorText,icon,label,notice} from './ui.js';
-import {inches,maxLayers,mm,sameModel,validate} from './model.mjs';
+import {inches,maxLayers,mm,sameModel,suggestName,validate} from './model.mjs';
 import {Board,checkModel} from './editor.js';
 import {SaveQueue,decode} from './saves.mjs';
 import {Inspection} from './inspection.js';
@@ -11,7 +11,8 @@ const blank=()=>({name:'Untitled study',width_cells:16,depth_cells:20,tile_size_
 window.createWorkshop = api => {
   let busy=false, disposed=false, archived=false, page='edit', epoch=0, editing=false;
   let bundled,previewEpoch,settingsChanged=false,inspecting=null,returnToStudy=null;
-  const urls=new Set();
+  const urls=new Set(),titles=new Set();
+  let remaining=null;
   const compact=matchMedia('(max-width:760px)');
   const saves=new SaveQueue(api,status,()=>!!board.stroke,api.changed);
   const board=new Board(doc=>saves.mark(doc),()=>inspection.draw(page));
@@ -51,6 +52,8 @@ window.createWorkshop = api => {
     previewEpoch=null;
     for(const url of urls) URL.revokeObjectURL(url);
     urls.clear();
+    titles.clear();
+    remaining=null;
     $('projects').replaceChildren();
     emptyLibrary();
     returnToStudy=null;
@@ -140,11 +143,7 @@ window.createWorkshop = api => {
     requestAnimationFrame(()=>button?.focus({preventScroll:true}));
   }
   $('leave-study').onclick=()=>run(returnToLibrary);
-  $('edit-study').onclick=()=>run(()=>{
-    const doc=structuredClone(inspecting.document);
-    clearWorkspace();
-    return create(doc);
-  });
+  $('edit-study').onclick=()=>run(()=>create(structuredClone(inspecting.document)));
 
   function card(parent,title,description,topic,action) {
     const item=element('article','card'), open=element('button','open-card');
@@ -162,7 +161,9 @@ window.createWorkshop = api => {
   }
   function append({projects,next}) {
     const previews=[];
+    if (!archived) remaining=next;
     for (const row of projects) {
+      if (!archived) titles.add(row.title);
       const {item,open,picture}=card('projects',row.title,'',null,archived?'Restore':'Open project');
       const identity={project:row.id,expectedRevision:row.acceptedRevision};
       const shelve=()=>run(async()=>{
@@ -230,13 +231,27 @@ window.createWorkshop = api => {
     const file=await api.open(id,null);
     startProject(file.id,decode(file.data),file.acceptedRevision);
   }
+  async function namedDraft(doc) {
+    // Reuse the shelf index. Any further pages need titles only, never previews.
+    let after=archived?null:remaining;
+    if (archived || after) {
+      do {
+        const batch=await api.list(after);
+        for (const row of batch.projects) titles.add(row.title);
+        after=batch.next;
+      } while (after);
+      remaining=null;
+    }
+    return {...doc,name:suggestName(doc.name,titles)};
+  }
   async function create(doc) {
-    startProject(crypto.randomUUID(),doc,null);
+    const draft=await namedDraft(doc);
+    if (inspecting) clearWorkspace();
+    startProject(crypto.randomUUID(),draft,null);
   }
 
-  function settings(change) {
+  function settings(change,doc=board.doc) {
     editing=change;
-    const doc=change?board.doc:blank();
     $('save-note').hidden=change;
     $('form-title').textContent=change?'Project settings':'New project';
     $('name').value=doc.name;
@@ -320,7 +335,7 @@ window.createWorkshop = api => {
   for(const b of all('[data-close]')) b.onclick=()=>b.closest('dialog').close();
   for(const b of all('[data-help]')) b.onclick=()=>$('guide').showModal();
   $('configure').onclick=()=>settings(true);
-  $('new').onclick=()=>settings(false);
+  $('new').onclick=()=>run(async()=>settings(false,await namedDraft(blank())));
   $('archive').onclick=()=>run(()=>{archived=!archived;return shelf();});
   $('home').onclick=()=>run(async()=>{
     if (!await leave('home')) return;

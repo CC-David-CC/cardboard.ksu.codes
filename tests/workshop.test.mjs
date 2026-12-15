@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {apply,line,maxLayers,repeat,sameModel,shape,validate} from '../webos/workshop/model.mjs';
+import {apply,line,maxLayers,repeat,sameModel,shape,suggestName,validate} from '../webos/workshop/model.mjs';
 import {SaveQueue} from '../webos/workshop/saves.mjs';
 
 const empty={name:'Studio',width_cells:16,depth_cells:20,tile_size_um:12700,thickness_um:3000,layers:{}};
 const one=apply(empty,[{z:0,cells:[[3,4]]}]);
 const two=apply(one,[{z:0,cells:[[4,4]]}]);
+
+test('copies and new grids suggest the first free title without changing earlier titles',()=>{
+  const titles=new Set(['Untitled study','Column Hall','column hall 2','Column Hall 4']);
+  assert.equal(suggestName('Untitled study',titles),'Untitled study 2');
+  assert.equal(suggestName('Column Hall',titles),'Column Hall 3');
+  assert.equal(suggestName('Garden Court',titles),'Garden Court');
+  assert.equal(titles.size,4);
+  const long='🏛'.repeat(100);
+  assert.equal(suggestName(long,[long]),'🏛'.repeat(98)+' 2');
+});
 
 test('fast diagonal passes touch every successive edge in both directions',()=>{
   for (const end of [[7,3],[3,7],[7,0],[0,7],[0,0],[7,7]]) {

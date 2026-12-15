@@ -169,4 +169,3 @@ def architecture():
             yield dict(id=key + ('-site' if ground else '-building'),
                        style=style, description=lesson, site_layers=len(ground),
                        document=document(name, ground + building))
-

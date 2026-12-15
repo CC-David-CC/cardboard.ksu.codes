@@ -69,4 +69,3 @@ export function emptyLibrary() {
   $('studies').replaceChildren();
   $('style-filter').onchange=null;
 }
-

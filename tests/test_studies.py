@@ -65,4 +65,3 @@ def test_readable_entrances_windows_open_courts_and_ravine():
     assert [19, 12] not in sheets['pavilion-building']['5']
     assert len(components(sheets['gallery-site']['4'])) == 2
     assert [13, 11] not in sheets['gallery-site']['4'] and [13, 11] in sheets['gallery-site']['5']
-
