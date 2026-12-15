@@ -1,3 +1,7 @@
+**WebOS integration branch** · [Private Cardboard Studio, manual saving and laser exports](WEBOS.md)
+
+The WebOS parent owns the signed launcher, packaging and qualification commands in `tests/cardboard/`. The standalone application and its development instructions follow.
+
 <div align="center">
 
 # Cardboard Studio

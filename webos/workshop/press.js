@@ -1,4 +1,5 @@
 import {$,element,label} from './ui.js';
+import {inches} from './model.mjs';
 
 function draw(parent,kind,props) {
   const node=document.createElementNS('http://www.w3.org/2000/svg',kind);
@@ -40,7 +41,7 @@ function candidates(p,side) {
 export class Press {
   constructor(api,queue,run) {
     Object.assign(this,{api,queue,run});
-    this.urls=new Set();
+    this.urls=new Map();
     this.choices=new Map();
     $('draft').onclick=()=>run(()=>this.select('draft'));
     $('approved').onclick=()=>run(()=>this.select('approved'));
@@ -144,7 +145,7 @@ export class Press {
       const picker=$('score-piece');
       picker.replaceChildren(new Option('Choose on sheet or here',''));
       for (const p of sheet.placements)
-        picker.add(new Option(`${p.id} · ${p.width_um/25400} × ${p.height_um/25400} in`,p.id));
+        picker.add(new Option(`${p.id} · ${inches(p.width_um)} × ${inches(p.height_um)} in`,p.id));
       picker.value=this.piece||'';
     }
     const width=sheet.width_um, height=sheet.height_um, margin=job.margin_um;
@@ -231,17 +232,16 @@ export class Press {
     catch(error) { status.textContent='Download failed. Try again.'; throw error; }
     const type={ai:'application/postscript',pdf:'application/pdf',zip:'application/zip'}[format];
     const url=URL.createObjectURL(new Blob([bytes],{type}));
-    this.urls.add(url);
     const a=element('a');
     a.href=url;
-    const name=this.queue.doc.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,65);
+    const name=this.job.source_name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,65);
     const sheet=format==='ai'?'-sheet-'+String(fields.sheet).padStart(2,'0'):'';
     a.download=`${name}-${fields.version}-r${this.job.source_revision}${sheet}.${format}`;
     document.body.append(a);
     a.click();
     a.remove();
     status.textContent='Download ready · '+a.download;
-    setTimeout(()=>{URL.revokeObjectURL(url);this.urls.delete(url);},30000);
+    this.urls.set(url,setTimeout(()=>{URL.revokeObjectURL(url);this.urls.delete(url);},30000));
   }
   clear() {
     this.choices.clear();
@@ -253,7 +253,10 @@ export class Press {
   }
   dispose() {
     this.clear();
-    for (const url of this.urls) URL.revokeObjectURL(url);
+    for (const [url,timer] of this.urls) {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+    }
     this.urls.clear();
   }
 }

@@ -18,7 +18,7 @@ export function mount(host) {
   // Session review makes every desktop inert, including this app's iframe.
   // Use the desktop's dialog controls at the top level so a minimized window
   // and a visible window both present the same three choices.
-  function decide({name,scope,conflict=false}) {
+  function decide({name,scope,conflict=false,settings=false}) {
     if (closePrompt || disposed) return Promise.resolve('cancel');
     const {make,textButton}=host.ui;
     const dialog=make('dialog','codi-confirm-dialog');
@@ -29,6 +29,7 @@ export function mount(host) {
     const details=make('p','',conflict
       ?`Keep your edits to “${name}” as a new private project. The newer draft stays unchanged.`
       :scope==='make'?`The preview and downloads use a saved revision of “${name}”.`
+      :settings?`Save “${name}” with these project settings? Discarding will lose all unsaved changes.`
       :`Save “${name}” to My projects? Discarding will lose changes since the last save.`);
     details.style.overflowWrap='anywhere';
     const actions=make('div','codi-confirm-actions');

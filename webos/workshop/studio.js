@@ -231,18 +231,27 @@ window.createWorkshop = api => {
     size();
   };
   $('settings').onclose=()=>{settingsChanged=false;};
-  $('setup').onsubmit=e=>{
-    e.preventDefault();
+  function applySettings() {
+    if (!$('setup').reportValidity()) return false;
     const doc=material();
     try {
       validate(doc);
-      if (editing && !sameModel(doc,board.doc)) {
+      if (!editing) startProject(crypto.randomUUID(),doc,null);
+      else if (!sameModel(doc,board.doc)) {
         if (page==='make') present('edit');
         board.commit(doc);
       }
+      settingsChanged=false;
       $('settings').close();
-      if (!editing) void run(()=>create(doc));
-    } catch(error){$('form-error').textContent=error.message;}
+      return true;
+    } catch(error) {
+      $('form-error').textContent=error.message;
+      return false;
+    }
+  }
+  $('setup').onsubmit=e=>{
+    e.preventDefault();
+    if (!busy) applySettings();
   };
 
   function present(next) {
@@ -281,10 +290,13 @@ window.createWorkshop = api => {
   async function leave(scope) {
     if (saves.pending) await saves.pending;
     if (disposed || board.stroke) return false;
-    if (!saves.dirty) return true;
-    const choice=await api.decide({name:board.doc.name,scope,conflict:saves.error?.status===409});
+    const settings=settingsChanged && $('settings').open;
+    if (!saves.dirty && !settings) return true;
+    const name=(settings && $('name').value.trim()) || board.doc?.name || 'Untitled study';
+    const choice=await api.decide({name,scope,settings,conflict:saves.error?.status===409});
     if (disposed || choice==='cancel') return false;
     if (choice==='discard') return 'discard';
+    if (settings && !applySettings()) return false;
     const ok=choice==='copy'?await saveCopy():await saves.save();
     return ok && !saves.dirty && !saves.pending && !disposed;
   }
@@ -325,7 +337,10 @@ window.createWorkshop = api => {
   document.addEventListener('keydown',e=>{
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key=e.key.toLowerCase();
-    if (key==='s') e.preventDefault();
+    if (key==='s') {
+      e.preventDefault();
+      if ($('settings').open && (busy || !applySettings())) return;
+    }
     if (!board.doc || document.querySelector('dialog[open]')) return;
     if (key==='s') {
       void save();
@@ -339,10 +354,6 @@ window.createWorkshop = api => {
     dirty:()=>saves.dirty || settingsChanged || !!board.stroke,
     pending:()=>!!saves.pending || busy,
     async requestClose(scope) {
-      if (settingsChanged) {
-        $('form-error').textContent='Apply or cancel your project settings before closing.';
-        return false;
-      }
       if (busy || board.stroke) {
         notice('Finish the current action before closing Cardboard Studio.');
         return false;

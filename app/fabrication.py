@@ -90,7 +90,7 @@ def layout(doc, revision, bed='24x36', scores=None):
             cuts=place(p['contours']), scores=place(marks[p['id']])))
         row['x'] += w + GAP
     return dict(profile='KSU Digital Fabrication Lab', bed=bed, margin_um=MARGIN, gap_um=GAP,
-                stroke_um=1, tile_size_um=scale, source_revision=revision, source_sha256=digest(doc),
+                stroke_um=1, tile_size_um=scale, source_name=doc['name'], source_revision=revision, source_sha256=digest(doc),
                 piece_count=len(stock), score_count=sum(map(len, marks.values())), sheets=sheets)
 
 
