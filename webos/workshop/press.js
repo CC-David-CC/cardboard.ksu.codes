@@ -1,4 +1,5 @@
 import {$,element,label} from './ui.js';
+import {PlanPreview} from './plans.js';
 import {inches} from './model.mjs';
 
 function draw(parent,kind,props) {
@@ -42,6 +43,15 @@ export class Press {
   constructor(api,queue,run) {
     Object.assign(this,{api,queue,run});
     this.urls=new Map();
+    this.preview=new PlanPreview();
+    $('preview-plans').onclick=()=>run(()=>this.download('pdf',true));
+    $('save-plans').onclick=()=>{
+      $('plans').close();
+      run(()=>this.download('pdf'));
+    };
+    $('assembly-labels').onchange=()=>{
+      run(()=>this.load(this.bed,this.index,this.edition,this.scores,$('assembly-labels').checked));
+    };
     this.choices=new Map();
     $('draft').onclick=()=>run(()=>this.select('draft'));
     $('approved').onclick=()=>run(()=>this.select('approved'));
@@ -78,15 +88,19 @@ export class Press {
     const edition={project:this.queue.id,version,expectedRevision:token};
     await this.load($('bed').value,0,edition);
   }
-  async load(bed,index,edition=this.edition,scores=this.choices.get(edition.expectedRevision)||[]) {
+  async load(bed,index,edition=this.edition,scores=this.choices.get(edition.expectedRevision)||[],
+             labels=this.job?.assembly_labels??true) {
     const changed=edition!==this.edition;
     let job;
     try {
-      job=await this.api.command('project-layout',{...edition,bed,scores});
+      job=await this.api.command('project-layout',{...edition,bed,scores,labels});
+      if (job.assembly_labels!==labels || job.label_count!==(labels?job.piece_count:0))
+        throw Error('The assembly label selection could not be verified.');
       if (edition.version==='approved' && job.source_sha256!==this.review.approvedDigest)
         throw Error('The approved model could not be verified.');
     } catch(error){
       if(this.job) $('bed').value=this.job.bed;
+      $('assembly-labels').checked=this.job?.assembly_labels??true;
       throw error;
     }
     this.job=job;
@@ -132,7 +146,13 @@ export class Press {
     $('scoring').textContent=this.piece?'Whole sheet':this.scoring?'Done scoring':'Add scores';
     label($('ai'),list.length>1?`Download sheet ${sheet.number} .ai`:'Download sheet .ai','download');
     $('quantity').textContent=`${job.piece_count} ${job.piece_count===1?'piece':'pieces'} total · ${job.score_count} ${job.score_count===1?'score':'scores'}`;
-    $('piece-picker').hidden=!sheet || !this.scoring;
+    $('piece-picker').hidden=!sheet;
+    $('mark-key').hidden=!sheet || !job.assembly_labels;
+    $('assembly-labels').checked=job.assembly_labels;
+    $('assembly-labels').disabled=!sheet;
+    $('label-note').textContent=!sheet?'Draw a piece to add labels.':job.assembly_labels
+      ?'Confirm black marking with the lab before cutting. The PDF lists each piece and where it goes.'
+      :'PDF labels only. The .ai sheets contain cuts and any scores you chose.';
     svg.classList.toggle('detail',!!this.piece);
     svg.replaceChildren();
     message.hidden=!!sheet;
@@ -141,9 +161,9 @@ export class Press {
       text.textContent='Paper plans and the project kit are still available.';
       return;
     }
-    if (this.scoring) {
+    {
       const picker=$('score-piece');
-      picker.replaceChildren(new Option('Choose on sheet or here',''));
+      picker.replaceChildren(new Option(this.scoring?'Choose a piece to score':'Whole sheet · inspect a piece',''));
       for (const p of sheet.placements)
         picker.add(new Option(`${p.id} · ${inches(p.width_um)} × ${inches(p.height_um)} in`,p.id));
       picker.value=this.piece||'';
@@ -154,7 +174,7 @@ export class Press {
     const pad=Math.max(focus?.width_um,focus?.height_um)*.1;
     svg.setAttribute('viewBox',(focus?[focus.x_um-pad,focus.y_um-pad,focus.width_um+2*pad,focus.height_um+2*pad]
       :[-gap,-gap,width+gap*2,height+gap*2]).join(' '));
-    svg.setAttribute('role',this.scoring?'group':'img');
+    svg.setAttribute('role',focus && !this.scoring?'img':'group');
     if (!focus) {
       draw(svg,'rect',{width,height,fill:'#fffefb'});
       draw(svg,'rect',{x:margin,y:margin,width:width-2*margin,height:height-2*margin,class:'guide'});
@@ -162,12 +182,18 @@ export class Press {
     for (const p of focus?[focus]:sheet.placements) {
       const path=draw(svg,'path',{d:p.cuts.map(ring=>'M'+ring.join('L')+'Z').join(' '),class:'path','fill-rule':'evenodd'});
       draw(path,'title',{}).textContent=`${p.id} · Layer ${p.layer}`;
-      if (this.scoring && !focus) {
+      if (!focus) {
         path.classList.add('choice');
-        interactive(path,'Score '+p.id,()=>{this.piece=p.id;this.render();});
-      }
-      if (focus) {
+        interactive(path,(this.scoring?'Score ':'Inspect ')+p.id,()=>{
+          this.piece=p.id;
+          this.render();
+        });
+      } else {
         path.classList.add('focused');
+        const [x,y]=p.origin_cells;
+        text.textContent=`${p.id} · Layer ${p.layer}, piece ${p.id.split('-P')[1]} · Grid (${x}, ${y}) · ${inches(p.width_um)} × ${inches(p.height_um)} in`;
+      }
+      if (focus && this.scoring) {
         const edges=candidates(p,job.tile_size_um);
         const applied=new Set(this.scores.map(String));
         for (const edge of edges) draw(svg,'path',{d:'M'+edge.a+'L'+edge.b,class:'edge'});
@@ -197,6 +223,11 @@ export class Press {
         }
       }
       for (const [a,b] of p.scores) draw(svg,'path',{d:'M'+a+'L'+b,class:'path score','pointer-events':'none'});
+      if (job.assembly_labels) {
+        const d=p.label.paths.map(line=>'M'+line.join('L')).join(' ');
+        draw(svg,'path',{d,class:'assembly-mark','aria-label':p.id,'data-piece':p.id,
+          'stroke-width':focus?job.label_stroke_um:p.label.height_um/11});
+      }
     }
     if (!focus) text.textContent=this.scoring?'Choose a piece to enlarge, then pick individual grid edges.':
       `${sheet.placements.length} on this sheet · ${width/25400} × ${height/25400} in · ${job.score_count?'Scores apply to this export only.':'Interior cell edges stay uncut.'}`;
@@ -220,16 +251,19 @@ export class Press {
     $('older').onclick=()=>this.run(()=>this.history(rows.next));
     if (!$('revisions').open) $('revisions').showModal();
   }
-  async download(format) {
+  async download(format,preview=false) {
     if (this.queue.dirty || this.queue.pending) throw Error('Save this draft before downloading.');
-    const fields={...this.edition,format};
-    if (format!=='pdf') Object.assign(fields,{bed:this.bed,scores:this.scores});
+    const fields={...this.edition,format,bed:this.bed,scores:this.scores,labels:this.job.assembly_labels};
     if (format==='ai') fields.sheet=this.index+1;
     const status=$('download-status');
     status.textContent='Preparing your '+format.toUpperCase()+'…';
     let bytes;
     try { bytes=await this.api.binary('project-export',fields); }
     catch(error) { status.textContent='Download failed. Try again.'; throw error; }
+    if (preview) {
+      status.textContent='';
+      return this.preview.open(bytes,this.api.valid);
+    }
     const type={ai:'application/postscript',pdf:'application/pdf',zip:'application/zip'}[format];
     const url=URL.createObjectURL(new Blob([bytes],{type}));
     const a=element('a');
@@ -244,7 +278,9 @@ export class Press {
     this.urls.set(url,setTimeout(()=>{URL.revokeObjectURL(url);this.urls.delete(url);},30000));
   }
   clear() {
+    this.preview.release();
     this.choices.clear();
+    $('assembly-labels').checked=true;
     this.edition=this.job=this.review=this.piece=this.scores=null;
     $('score-piece').replaceChildren();
     $('layout').replaceChildren();

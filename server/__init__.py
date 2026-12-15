@@ -176,11 +176,18 @@ def dispatch(store, principal, request):
             return review(db, project, expected)
 
     fields += ('version',)
+    labels = request.get('labels', True)
+    if 'labels' in request and (op == 'project-layout' or
+                                (op == 'project-export' and request.get('format') in ('pdf', 'ai', 'zip'))):
+        if type(labels) is not bool:
+            raise Denied('Expected a boolean assembly label choice')
+        fields += ('labels',)
     if op == 'project-layout':
         fields += ('bed', 'scores')
     elif op == 'project-export':
         fields += ('format',)
-        if request.get('format') in ('ai', 'zip'):
+        if request.get('format') in ('ai', 'zip') or (
+                request.get('format') == 'pdf' and ('bed' in request or 'scores' in request)):
             fields += ('bed', 'scores')
         if request.get('format') == 'ai':
             fields += ('sheet',)
@@ -197,21 +204,23 @@ def dispatch(store, principal, request):
     fabrication.check_capacity(doc)
     if op == 'project-preview':
         return send(render(doc), expected)
-    if op == 'project-layout':
-        return fabrication.layout(doc, ordinal, request['bed'], request['scores'])
+    if op == 'project-layout' or request['format'] in ('ai', 'pdf', 'zip'):
+        job = fabrication.layout(doc, ordinal, request.get('bed', '24x36'), request.get('scores', []),
+                                 labels=labels)
+        if op == 'project-layout':
+            return job
 
     fmt = request['format']
     if fmt == 'manifest':
         data = json.dumps(model.manifest(doc, ordinal), indent=2).encode()
     elif fmt == 'pdf':
-        data = plans(doc, ordinal)
+        data = plans(doc, ordinal, laser=job)
     elif fmt in ('ai', 'zip'):
-        job = fabrication.layout(doc, ordinal, request['bed'], request['scores'])
         if fmt == 'ai':
             number = request['sheet']
             if type(number) is not int or not 1 <= number <= len(job['sheets']):
                 raise Denied('Choose an occupied sheet')
-            data = fabrication.illustrator(job['sheets'][number - 1])
+            data = fabrication.illustrator(job['sheets'][number - 1], labels=labels)
         else:
             data = bundle(doc, ordinal, version, laser=job)
     else:

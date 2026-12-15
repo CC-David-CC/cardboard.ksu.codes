@@ -10,6 +10,9 @@ use vectorcraft_geom::PathData;
 use vectorcraft_pdf::{PdfOptions, export_with_report};
 
 const MARGIN: u32 = 3175;
+// Black is a separate, visible annotation stroke. Keep it out of the cut
+// and score hairlines. It carries no machine settings.
+const LABEL_WIDTH_UM: u32 = 150;
 const POINTS_PER_UM: f64 = 72.0 / 25400.0;
 const EPOCH: i64 = 1767225600; // No workstation clock in the file.
 
@@ -27,6 +30,8 @@ struct Piece {
     id: String,
     cuts: Vec<Vec<[u32; 2]>>,
     scores: Vec<Vec<[u32; 2]>>,
+    #[serde(default)]
+    mark: Option<Vec<Vec<[u32; 2]>>>,
 }
 
 fn pt(value: u32) -> f64 {
@@ -49,7 +54,12 @@ fn hairlines(private: &mut vectorcraft_pdf::PrivateData) -> Result<(), String> {
         .map_err(|e| e.to_string())?
         .read_to_string(&mut program)
         .map_err(|e| e.to_string())?;
-    let precise = program.replace("\r\n0.0028 w ", &format!("\r\n{POINTS_PER_UM:.15} w "));
+    let precise = program
+        .replace("\r\n0.0028 w ", &format!("\r\n{POINTS_PER_UM:.15} w "))
+        .replace(
+            "\r\n0.4252 w ",
+            &format!("\r\n{:.15} w ", pt(LABEL_WIDTH_UM)),
+        );
     private.data = MARKER.to_vec();
     private.data.extend(compress_to_vec(
         precise.as_bytes(),
@@ -69,17 +79,36 @@ fn encode(sheet: Sheet) -> Result<Vec<u8>, String> {
     doc.layers.clear();
     let cut = doc.add_layer(Some("Laser Cut"));
     let score = doc.add_layer(Some("Laser Score"));
+    let labels = sheet.placements.iter().any(|p| p.mark.is_some());
+    let label_layer = labels.then(|| doc.add_layer(Some("Assembly Labels")));
     let mut paths = 0;
     for piece in sheet.placements {
         if piece.cuts.is_empty() {
             return Err("Missing piece outline".into());
         }
-        for (layer, closed, color, lines) in [
-            (cut, true, Color::rgb(1.0, 0.0, 0.0), piece.cuts),
-            (score, false, Color::rgb(1.0, 1.0, 0.0), piece.scores),
-        ] {
+        let mut groups = vec![
+            (cut, true, Color::rgb(1.0, 0.0, 0.0), piece.cuts, 1),
+            (score, false, Color::rgb(1.0, 1.0, 0.0), piece.scores, 1),
+        ];
+        if let Some(layer) = label_layer {
+            let mark = piece
+                .mark
+                .filter(|m| !m.is_empty())
+                .ok_or("Missing assembly label")?;
+            groups.push((
+                layer,
+                false,
+                Color::rgb(0.0, 0.0, 0.0),
+                mark,
+                LABEL_WIDTH_UM,
+            ));
+        }
+        for (layer, closed, color, lines, stroke_um) in groups {
             for (i, points) in lines.iter().enumerate() {
-                if (closed && points.len() < 4) || (!closed && points.len() != 2) {
+                if points.len() < 2
+                    || (closed && points.len() < 4)
+                    || (layer == score && points.len() != 2)
+                {
                     return Err("Invalid path".into());
                 }
                 let mut bez = BezPath::new();
@@ -102,9 +131,9 @@ fn encode(sheet: Sheet) -> Result<Vec<u8>, String> {
                 let mut node = Node::path(
                     doc.alloc_id(),
                     path,
-                    Appearance::basic(Paint::None, Paint::solid(color), pt(1)),
+                    Appearance::basic(Paint::None, Paint::solid(color), pt(stroke_um)),
                 );
-                // An object name identifies its piece without marking the sheet.
+                // The layer plus the piece ID identifies each editable stroke.
                 node.name = Some(format!("{} {}", piece.id, i + 1));
                 doc.insert(Some(layer), usize::MAX, node)
                     .map_err(|e| e.to_string())?;
@@ -123,7 +152,7 @@ fn encode(sheet: Sheet) -> Result<Vec<u8>, String> {
     hairlines(&mut private)?;
     // Refuse an export if the editing copy has been silently flattened.
     let (check, _) = vectorcraft_eps::ai_alone(&private.data)?;
-    if check.layers.len() != 2
+    if check.layers.len() != doc.layers.len()
         || check
             .layers
             .iter()
@@ -134,10 +163,14 @@ fn encode(sheet: Sheet) -> Result<Vec<u8>, String> {
         return Err("Edited path count changed".into());
     }
     for layer in &check.layers {
+        let target = if layer.name.as_deref() == Some("Assembly Labels") {
+            pt(LABEL_WIDTH_UM)
+        } else {
+            POINTS_PER_UM
+        };
         for node in layer.children().ok_or("Missing layer")? {
             match node.appearance.items.as_slice() {
-                [AppearanceItem::Stroke(stroke)] if (stroke.width - POINTS_PER_UM).abs() < 1e-9 => {
-                }
+                [AppearanceItem::Stroke(stroke)] if (stroke.width - target).abs() < 1e-9 => {}
                 _ => return Err("Stroke changed in Illustrator editing data".into()),
             }
         }

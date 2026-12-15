@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from .labels import STROKE_UM, assembly_marks
 from .model import digest
 from .pieces import components, pieces
 
@@ -64,7 +65,9 @@ def score_edges(doc, requested):
     return result
 
 
-def layout(doc, revision, bed='24x36', scores=None):
+def layout(doc, revision, bed='24x36', scores=None, *, labels=True):
+    if type(labels) is not bool:
+        raise ValueError('Choose whether to include assembly labels.')
     check_capacity(doc)
     if not isinstance(bed, str) or bed not in BEDS:
         raise ValueError('Choose a KSU sheet size.')
@@ -74,6 +77,7 @@ def layout(doc, revision, bed='24x36', scores=None):
     stock = pieces(doc)
     if len(stock) > MAX_PIECES:
         raise ValueError('Too many separate pieces. Split the model into smaller projects.')
+    lettering = dict(assembly_marks(doc, marks))
     sheets, rows = [], []
 
     def order(piece):
@@ -102,20 +106,31 @@ def layout(doc, revision, bed='24x36', scores=None):
         def place(lines):
             return [[[dx + x * scale, dy + y * scale] for x, y in line] for line in lines]
 
-        row['sheet']['placements'].append(dict(
-            id=p['id'], layer=p['layer'], origin_cells=[x0, y0],
-            x_um=row['x'], y_um=row['y'], width_um=w, height_um=h,
-            cuts=place(p['contours']), scores=place(marks[p['id']])))
+        part = dict(id=p['id'], layer=p['layer'], origin_cells=[x0, y0],
+                    x_um=row['x'], y_um=row['y'], width_um=w, height_um=h,
+                    cuts=place(p['contours']), scores=place(marks[p['id']]))
+        mark = lettering.pop(p['id'])
+        mark['paths'] = [[[x+dx, y+dy] for x, y in line] for line in mark['paths']]
+        part['label'] = mark
+        row['sheet']['placements'].append(part)
         row['x'] += w + GAP
-    return dict(profile='KSU Digital Fabrication Lab', bed=bed, margin_um=MARGIN, gap_um=GAP,
+    job = dict(profile='KSU Digital Fabrication Lab', bed=bed, margin_um=MARGIN, gap_um=GAP,
                 stroke_um=1, tile_size_um=scale, source_name=doc['name'], source_revision=revision, source_sha256=digest(doc),
                 piece_count=len(stock), score_count=sum(map(len, marks.values())), sheets=sheets)
+    # The paper guide always identifies every part. Only the AI layer is optional.
+    job.update(assembly_labels=labels, label_stroke_um=STROKE_UM, label_count=len(stock) if labels else 0)
+    return job
 
 
-def illustrator(sheet, *, encoder=ENCODER):
+def illustrator(sheet, *, labels=True, encoder=ENCODER):
     # Keep the private job off disk. A user cannot supply a path or a program.
     job = {k: sheet[k] for k in ('width_um', 'height_um')}
-    job['placements'] = [{k: p[k] for k in ('id', 'cuts', 'scores')} for p in sheet['placements']]
+    job['placements'] = []
+    for part in sheet['placements']:
+        paths = {k: part[k] for k in ('id', 'cuts', 'scores')}
+        if labels:
+            paths['mark'] = part['label']['paths']
+        job['placements'].append(paths)
     try:
         result = subprocess.run([str(encoder)], input=json.dumps(job, separators=(',', ':')).encode(),
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=True)
@@ -130,7 +145,7 @@ def add_sheets(content, job):
     content['laser/layout.json'] = json.dumps(job, indent=2).encode()
     total = len(content['laser/layout.json'])
     for sheet in job['sheets']:
-        data = illustrator(sheet)
+        data = illustrator(sheet, labels=job['assembly_labels'])
         total += len(data)
         if total > 120 * 1024 * 1024:
             raise ValueError('The complete kit is too large. Download each sheet separately.')
@@ -145,3 +160,17 @@ def add_sheets(content, job):
         '1/8 inch clear margin. No automatic folds. Scores apply to this export only.\n'
         'Measure the scale and review the current lab template and settings with lab staff before use.\n'
     ).encode()
+    if job.get('assembly_labels'):
+        content['README.txt'] += (
+            'Assembly Labels: black RGB, 0.15 mm single-line paths without fill. '
+            'These are optional surface marks. Confirm the black layer with lab staff before use. '
+            'Hide it if marking is unavailable. Never assign it to Cut.\n'
+            'L3-P2 means layer 3, piece 2. Layers start at 0 and pieces at 1 on each layer. '
+            'Narrow pieces may show L and P on two lines. Match each ID to the assembly map. '
+            'Use the placement list for every copy of each paper template.\n'
+        ).encode()
+    else:
+        content['README.txt'] += (
+            'PDF labels only. The Illustrator files omit the black assembly layer. '
+            'Use the PDF sheet map and placement list to identify each copy.\n'
+        ).encode()

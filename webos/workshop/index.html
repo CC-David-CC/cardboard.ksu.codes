@@ -196,14 +196,14 @@
             </div>
           </div>
           <label id="piece-picker" hidden>Piece
-            <select id="score-piece" aria-label="Piece to score"></select>
+            <select id="score-piece" aria-label="Inspect a piece"></select>
           </label>
           <div id="sheet-view">
             <svg id="layout" role="img" aria-label="Laser sheet preview"></svg>
             <p id="layout-message" class="empty" hidden></p>
           </div>
           <div class="footer" id="legend">
-            <span class="cut-key">Cut</span><span class="score-key">Score</span>
+            <span class="cut-key">Cut</span><span class="score-key">Score</span><span id="mark-key">Label</span>
             <span id="quantity"></span><div class="grow"></div><button id="scoring" aria-pressed="false">Add scores</button>
           </div>
           <p class="caption" id="score-help"></p>
@@ -214,9 +214,14 @@
           <p aria-live="polite" id="approval-status" data-testid="approval-status"></p>
           <div class="row" id="editions"><button id="draft">Draft</button><button id="approved">Approved</button></div>
           <button id="approve" data-testid="approve" data-icon="check">Approve this revision</button>
+          <div id="label-options">
+            <label><input type="checkbox" id="assembly-labels" checked aria-describedby="label-note">Black labels in .ai files</label>
+            <p class="small" id="label-note"></p>
+          </div>
+          <button id="preview-plans" data-icon="views">Preview PDF &amp; placement list</button>
           <div id="downloads">
             <button id="ai" class="primary" data-icon="download">Download sheet .ai</button>
-            <button id="pdf" data-icon="paper">Print plans .pdf</button>
+            <button id="pdf" data-icon="paper">Download plans .pdf</button>
             <button id="zip" data-icon="archive">Complete kit .zip</button>
           </div>
           <p id="download-status" class="small" role="status"></p>
@@ -225,7 +230,7 @@
             <h3>Before you cut</h3>
             <p>Use each AI sheet once at actual size in the lab’s Illustrator template. Repeated layers are included. The preview makes the paths thicker so you can see them.</p>
             <p>For paper plans, print at 100% and measure the 1-inch calibration square. Check materials and setup with the lab.</p>
-            <p class="small">1:1 scale · ⅛ in margins · 0.001 mm strokes · No fill · No kerf adjustment</p>
+            <p class="small">1:1 scale · ⅛ in margins · 0.001 mm cuts and scores · No fill · No kerf adjustment</p>
           </div>
         </aside>
       </section>
@@ -237,6 +242,29 @@
     </div>
   </section>
 </main>
+<dialog id="plans" aria-labelledby="plans-title">
+  <header>
+    <h2 id="plans-title">PDF preview</h2>
+    <button id="save-plans" data-icon="download">Download</button>
+    <button data-close data-icon="close" aria-label="Close PDF preview" autofocus></button>
+  </header>
+  <div id="plan-nav">
+    <select id="plan-section" aria-label="Jump to PDF section"></select>
+    <div class="row">
+      <button id="plan-prev" data-icon="left" aria-label="Previous PDF page"></button>
+      <input id="plan-page" aria-label="PDF page" type="number" min="1">
+      <span id="plan-total"></span>
+      <button id="plan-next" data-icon="right" aria-label="Next PDF page"></button>
+    </div>
+    <div class="row">
+      <button id="plan-minus" data-icon="minus" aria-label="Zoom PDF out"></button>
+      <button id="plan-fit" title="Fit PDF to width">Fit</button>
+      <button id="plan-plus" data-icon="plus" aria-label="Zoom PDF in"></button>
+    </div>
+  </div>
+  <div id="plan-view" tabindex="0" aria-label="PDF page preview"></div>
+  <span id="plan-status" role="status" class="small"></span>
+</dialog>
 <dialog id="settings" aria-labelledby="form-title">
   <form id="setup">
     <div class="row"><p class="eyebrow">Grid &amp; material</p><button type="button" data-icon="close" data-close aria-label="Cancel"></button></div>
@@ -276,6 +304,7 @@
   <h3>Shape a site</h3><p>Drag Terrain to make nested steps. Each level moves in one grid cell. Use Draw to change a contour or Repeat to thicken a layer.</p>
   <h3>Check the structure</h3><p>Side-by-side cells become one piece. Corners stay separate. Empty levels leave air gaps. Plan supports for any floating pieces.</p>
   <h3>Prepare for the lab</h3><p>Fabricate arranges all copies on sheets at actual size. Red paths are cuts. To add a yellow score, choose Add scores, pick a piece, then choose a dashed edge. These marks apply to the current export. Approval preserves a copy of your model while you keep designing.</p>
+  <h3>Match pieces to layers</h3><p>Choose Select in Design to find a piece ID. L3-P2 means layer 3, piece 2. Preview PDF lists every use of each shape and includes sheet maps. Black labels are on by default in Illustrator sheets. Confirm marking with lab staff or uncheck the option for paper labels only.</p>
   <h3>Save your work</h3><p>Press Save to keep a revision in My projects. You can try changes and explore in 3D before you save. There is no autosave. Before leaving, choose Save, Discard or Cancel.</p>
   <h3>Shortcuts</h3><p>Use arrow keys on the grid and Space to draw. Undo with Ctrl Z, redo with Ctrl Shift Z and save with Ctrl S. On Mac, use Command.</p>
 </dialog>

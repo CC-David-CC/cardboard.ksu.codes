@@ -47,12 +47,18 @@ def outline(c, rings, transform, clip=None):
     c.drawPath(path,stroke=1,fill=0)
 
 
-def plans(doc, revision):
+def plans(doc, revision, *, laser=None):
     out = BytesIO()
     c = canvas.Canvas(out, pagesize=(612, 792), invariant=1, pageCompression=1)
     c.setTitle(f"{doc['name']} - revision {revision}")
     m = manifest(doc, revision)
     page = 0
+
+    def bookmark(title):
+        if laser is not None:
+            key = f'page-{page+1}'
+            c.bookmarkPage(key)
+            c.addOutlineEntry(title, key)
 
     def header(kind, subtitle):
         nonlocal page
@@ -76,6 +82,7 @@ def plans(doc, revision):
         c.setFillColorRGB(.1, .1, .1)
         c.setStrokeColorRGB(.1, .1, .1)
 
+    bookmark('Print check')
     header('PRINT CHECK', f"{m['total_pieces']} physical pieces | {m['total_cut_templates']} unique layer templates | {m['total_tiles']} builder cells")
     c.setFont('Helvetica-Bold',16);c.drawString(36,625,'Print at 100% / Actual Size')
     c.setFont('Helvetica',11)
@@ -100,6 +107,10 @@ def plans(doc, revision):
     if not m['total_tiles']: c.drawString(36,136,'EMPTY design: there are no cardboard pieces to cut.')
     c.showPage()
 
+    if laser is not None:
+        from .placement_guide import guide
+        guide(c, header, bookmark, m, laser)
+
     side = doc['tile_size_um'] / 25400 * 72
     inventory=m['pieces']
     # One sheet pattern contains every piece on a layer in its original position.
@@ -112,6 +123,7 @@ def plans(doc, revision):
         cols,rows=math.ceil(width/576),math.ceil(height/720)
         for row in range(rows):
             for col in range(cols): jobs.append((template,col,row,cols,rows))
+    bookmark('Cut templates')
     for sheet,job in enumerate(jobs or [None],1):
         if job:
             template,col,row,cols,rows=job
@@ -150,6 +162,7 @@ def plans(doc, revision):
             c.setFont('Helvetica-Bold',14);c.drawString(36,610,'EMPTY - no pieces to cut')
         c.showPage()
 
+    bookmark('Assembly order')
     header('ASSEMBLY OVERVIEW', f"{m['total_pieces']} cut pieces | {m['total_tiles']} builder cells | NOT TO SCALE")
     lines = [
         f"Footprint: {m['footprint_width_um']/1000:g} x {m['footprint_depth_um']/1000:g} mm",

@@ -12,7 +12,7 @@ const tools = {
   window:['Window','Drag along a wall. The sill sets how many layers to leave below.', 3],
   terrain:['Terrain','Drag a rectangle. Each step moves one cell inward.', 4],
   fill:['Fill','Click inside a closed outline to fill the space on this layer.'],
-  select:['Select','Pick a cell to locate it in the model. Click empty space to clear.'],
+  select:['Select','Choose a cell to find its assembly ID and position.'],
 };
 
 const onGrid = (doc,x,y) => x>=0 && y>=0 && x<doc.width_cells && y<doc.depth_cells;
@@ -296,12 +296,21 @@ export class Board {
     }
     grid.dataset.width=`${inches(w*this.doc.tile_size_um)} in · ${w} cells`;
     grid.dataset.depth=`${inches(h*this.doc.tile_size_um)} in · ${h} cells`;
-    const filled=new Set((layers[this.z]||[]).map(String));
+    const parts=new Map();
+    layerPieces(layers[this.z]||[]).forEach((group,index)=>{
+      const id=`L${this.z}-P${index+1}`;
+      for (const p of group) parts.set(String(p),id);
+    });
+    if (this.selected) {
+      const id=parts.get(String([this.selected.x,this.selected.y]));
+      if (id) $('hint').textContent=`${id} · Layer ${this.z}, piece ${id.split('-P')[1]} · See the PDF placement list.`;
+    }
     const trace=new Set($('ghost').checked?(layers[this.z-1]||[]).map(String):[]);
     for (const [xy,b] of this.buttons) {
-      const on=filled.has(xy);
+      const id=parts.get(xy), on=!!id;
       b.setAttribute('aria-pressed',on);
-      b.setAttribute('aria-label',`Cell ${xy}, layer ${this.z}, ${on?'occupied':'empty'}`);
+      b.setAttribute('aria-label',`Cell ${xy}, layer ${this.z}, ${on?'occupied, '+id:'empty'}`);
+      b.title=id||'';
       b.classList.toggle('trace',trace.has(xy) && !on);
       b.classList.toggle('selected',!!this.selected && [this.selected.x,this.selected.y].join(',')===xy);
     }
