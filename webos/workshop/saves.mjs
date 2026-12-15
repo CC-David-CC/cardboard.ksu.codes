@@ -1,4 +1,4 @@
-import {signature} from './model.mjs';
+import {sameModel} from './model.mjs';
 
 export const decode = data => JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
 const conflict = () => Object.assign(Error('A newer draft exists.'),{status:409});
@@ -9,7 +9,7 @@ export class SaveQueue {
   constructor(api, onStatus, drawing, changed) {
     Object.assign(this,{api,onStatus,drawing,changed});
   }
-  get dirty() { return !!this.id && (!!this.uncertain || this.doc!==this.checkpoint); }
+  get dirty() { return !!this.id && (!!this.uncertain || !sameModel(this.doc,this.checkpoint)); }
   reset(id=null, doc=null, revision=null) {
     if (this.pending) throw Error('A save is still in progress.');
     Object.assign(this,{id,doc,revision,uncertain:null,error:null,checkpoint:revision?doc:null});
@@ -34,7 +34,7 @@ export class SaveQueue {
     } catch (e) {
       if (sent.expectedRevision!==null || e.status!==404) throw e;
     }
-    if (current && signature(decode(current.data))===signature(sent.doc)) {
+    if (current && sameModel(decode(current.data),sent.doc)) {
       this.revision=current.acceptedRevision;
       this.checkpoint=sent.doc;
     } else if ((current?.acceptedRevision ?? null)!==sent.expectedRevision) {
@@ -45,7 +45,7 @@ export class SaveQueue {
   }
   async persist(snapshot) {
     if (this.uncertain) await this.reconcile();
-    if (this.disposed || snapshot===this.checkpoint) return;
+    if (this.disposed || sameModel(snapshot,this.checkpoint)) return;
     const sent={doc:snapshot,expectedRevision:this.revision};
     const data=new TextEncoder().encode(JSON.stringify(snapshot));
     if (data.length>32*1024*1024) throw Error('This draft exceeds 32 MiB. Undo the last edit or reduce the stack.');
@@ -54,10 +54,10 @@ export class SaveQueue {
       this.revision=receipt.acceptedRevision;
       this.checkpoint=snapshot;
     } catch (error) {
-      if (error.status && error.status<500) throw error;
+      if (error.status && error.status<500 && error.status!==408) throw error;
       this.uncertain=sent;
       await this.reconcile();
-      if (this.checkpoint!==snapshot) throw error;
+      if (!sameModel(this.checkpoint,snapshot)) throw error;
     }
   }
   async save() {

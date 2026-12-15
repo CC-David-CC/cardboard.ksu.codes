@@ -1,5 +1,5 @@
 import {$,all,ask,element,errorText,icon,label,notice} from './ui.js';
-import {inches,maxLayers,mm,validate} from './model.mjs';
+import {inches,maxLayers,mm,sameModel,validate} from './model.mjs';
 import {Board,checkModel} from './editor.js';
 import {SaveQueue,decode} from './saves.mjs';
 import {Inspection} from './inspection.js';
@@ -236,7 +236,7 @@ window.createWorkshop = api => {
     const doc=material();
     try {
       validate(doc);
-      if (editing) {
+      if (editing && !sameModel(doc,board.doc)) {
         if (page==='make') present('edit');
         board.commit(doc);
       }
@@ -323,10 +323,11 @@ window.createWorkshop = api => {
     requestAnimationFrame(()=>inspection.draw(page));
   };
   document.addEventListener('keydown',e=>{
-    if (!board.doc || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key=e.key.toLowerCase();
+    if (key==='s') e.preventDefault();
+    if (!board.doc || document.querySelector('dialog[open]')) return;
     if (key==='s') {
-      e.preventDefault();
       void save();
     } else if (!busy && page==='edit' && ['z','y'].includes(key) && !['INPUT','SELECT'].includes(e.target.tagName)) {
       e.preventDefault();

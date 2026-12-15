@@ -110,8 +110,19 @@ export function repeat(doc,z,copies) {
   return [{...doc,layers},start+copies-1];
 }
 
-// PostgreSQL and the browser are free to serialize keys in different orders.
-export function signature(doc) {
-  return JSON.stringify([doc.name, doc.tile_size_um, doc.thickness_um,
-    doc.width_cells, doc.depth_cells, doc.layers]);
+// The server and editor normalize coordinates, but object key order can
+// differ. Undo and repeating a layer reuse whole immutable cell arrays.
+export function sameModel(a,b) {
+  if (a===b) return true;
+  if (!a || !b || a.name!==b.name || a.tile_size_um!==b.tile_size_um ||
+      a.thickness_um!==b.thickness_um || a.width_cells!==b.width_cells ||
+      a.depth_cells!==b.depth_cells) return false;
+  if (a.layers===b.layers) return true;
+  const levels=Object.keys(a.layers);
+  if (levels.length!==Object.keys(b.layers).length) return false;
+  return levels.every(z=>{
+    const left=a.layers[z],right=b.layers[z];
+    return left===right || left.length===right?.length &&
+      left.every(([x,y],i)=>x===right[i][0] && y===right[i][1]);
+  });
 }
