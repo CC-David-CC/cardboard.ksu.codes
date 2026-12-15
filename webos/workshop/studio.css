@@ -60,11 +60,11 @@ small,.small,.caption{font-size:12px;color:var(--muted)}
 .model-card{display:flex;flex-direction:column;border-radius:13px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 4px #233c350b;min-width:0}
 .model-card .peek{flex:auto;display:flex;flex-direction:column;gap:0;align-items:stretch;justify-content:center;padding:0;border:none;border-radius:0;background:var(--sage);color:var(--green);min-height:0}
 .peek:focus-visible{outline-offset:-4px}
-.peek img{display:block;width:100%;max-height:212px;object-fit:contain;align-self:center;min-width:0;transition:transform .18s ease}
+.peek img{display:block;width:100%;max-height:212px;object-fit:contain;align-self:center;min-width:0}
 .peek .view-label{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;gap:6px;min-height:35px;padding-bottom:5px}
 .view-label .icon{width:16px;height:16px}
 button.peek:not(:disabled):hover{background:var(--sage);color:#0e3e33;text-decoration:underline}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.peek:hover img{transform:scale(1.035)}}
+.model-card:has(.peek:hover){border-color:#849d93;box-shadow:0 4px 12px #253b3514}
 .model-info{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-content:start;align-items:center;padding:17px;min-width:0}
 .model-info h3{font:normal clamp(20px,1.65vw,24px)/1.1 var(--serif);letter-spacing:-.025em;overflow-wrap:anywhere}
 .model-info p{font-size:12px}
