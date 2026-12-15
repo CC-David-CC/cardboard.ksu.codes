@@ -38,7 +38,82 @@ small,.small,.caption{font-size:12px;color:var(--muted)}
 .heading .eyebrow{margin-bottom:8px}
 .library>.row{justify-content:space-between;margin:12px 0}
 .section-title{flex-wrap:wrap;gap:8px 20px;margin-bottom:20px}
-#starters{margin-top:38px;border-top:1px solid #cfd4c8;padding-top:32px}
+#study-link{margin-top:32px;padding:22px 26px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.invitation{display:flex;align-items:center;gap:20px}
+.invitation h2,.invitation p:not(.eyebrow),#study-sketch{display:none}
+.invitation button{margin-left:auto}
+#study-link.first-visit{display:grid;grid-template-columns:1fr 45%;align-items:center;gap:16px;padding:clamp(24px,4vw,54px);background:linear-gradient(110deg,var(--paper) 46%,#f1f3e9)}
+.first-visit .invitation{display:block}
+.first-visit .invitation h2{display:block;font-size:clamp(29px,3vw,42px);margin:12px 0}
+.first-visit .invitation p:not(.eyebrow){display:block;font-size:15px;max-width:39ch;line-height:1.58;margin-bottom:22px}
+.first-visit .invitation button{color:var(--green);border-color:#9aafa2}
+.first-visit #study-sketch{display:block;width:100%;max-height:300px}
+#starters>.heading{margin-bottom:12px;flex-wrap:wrap}
+#starters label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+#starters select{min-width:142px;font-weight:400}
+#study-scale{margin-top:5px}
+.study-pair{display:grid;grid-template-columns:minmax(190px,.76fr) repeat(2,minmax(0,1fr));align-items:stretch;gap:20px;margin-top:26px;padding-top:26px;border-top:1px solid #cfd4c8}
+.compare{padding:12px 10px 12px 0}
+.compare .eyebrow{color:#905029}
+.compare h2{margin:10px 0;font-size:clamp(24px,2.4vw,33px)}
+.compare p{line-height:1.6}
+.model-card{display:flex;flex-direction:column;border-radius:13px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 4px #233c350b;min-width:0}
+.model-card .peek{flex:auto;display:flex;flex-direction:column;gap:0;align-items:stretch;justify-content:center;padding:0;border:none;border-radius:0;background:var(--sage);color:var(--green);min-height:0}
+.peek:focus-visible{outline-offset:-4px}
+.peek img{display:block;width:100%;max-height:212px;object-fit:contain;align-self:center;min-width:0;transition:transform .18s ease}
+.peek .view-label{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;gap:6px;min-height:35px;padding-bottom:5px}
+.view-label .icon{width:16px;height:16px}
+button.peek:not(:disabled):hover{background:var(--sage);color:#0e3e33;text-decoration:underline}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.peek:hover img{transform:scale(1.035)}}
+.model-info{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-content:start;align-items:center;padding:17px;min-width:0}
+.model-info h3{font:normal clamp(20px,1.65vw,24px)/1.1 var(--serif);letter-spacing:-.025em;overflow-wrap:anywhere}
+.model-info p{font-size:12px}
+.model-info .use{grid-column:2;grid-row:1/4;align-self:center;min-height:40px;color:var(--green)}
+#extra-studies{margin-top:28px;border-top:1px solid #cfd4c8;padding-top:24px}
+#extra-studies summary{cursor:pointer;font-weight:bold;color:var(--green);padding:5px 0}
+#extra-studies>p{margin:4px 0 16px}
+#study-header h2{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#study-header button{flex:none}
+#study-header #leave-study{color:var(--green)}
+@media(max-width:1080px){
+  .study-pair{gap:14px}
+  .model-info{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px}
+  .model-info .use{margin-top:5px;align-self:stretch}
+  .compare{padding-right:0}
+}
+@media(max-width:800px){
+  .study-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:18px;margin-top:20px}
+  .compare{grid-column:1/-1;padding:0}
+  .compare h2,.compare .eyebrow{display:inline-block;vertical-align:middle;margin:0 10px 0 0}
+  .compare p{font-size:13px;margin-top:6px}
+  #study-link{padding:16px}
+  .first-visit .invitation p:not(.eyebrow){font-size:14px}
+}
+@media(max-width:560px){
+  #study-link.first-visit{grid-template-columns:minmax(0,1fr);margin-top:18px;padding:19px}
+  .first-visit #study-sketch{grid-row:1;max-height:clamp(100px,22vh,198px)}
+  .first-visit .invitation h2{font-size:27px;margin:8px 0}
+  .first-visit .invitation p:not(.eyebrow){font-size:13px;margin-bottom:16px}
+  .first-visit .invitation button{width:100%}
+  .invitation{gap:8px;flex-wrap:wrap}
+  .invitation .eyebrow{font-size:10px;letter-spacing:.08em}
+  .study-pair,#extra-studies .cards{grid-template-columns:1fr}
+  .model-card{display:grid;grid-template-columns:40% minmax(0,1fr)}
+  .model-info{gap:4px;padding:11px}
+  .model-info .eyebrow{font-size:10px;letter-spacing:.07em}
+  .model-info h3{font-size:19px}
+  .peek .view-label{font-size:12px;padding-bottom:0}
+  #study-header{padding-inline:7px;gap:7px}
+  #study-header h2{font-size:19px}
+  #study-header button{padding-inline:8px}
+  #leave-study span{display:none}
+  #starters label{gap:5px;font-size:12px}
+  #starters select{font-size:13px;min-width:122px}
+}
+@media(max-width:380px){
+  #study-header button.primary .icon,.invitation:not(.first-visit *) .eyebrow{display:none}
+  #study-link:not(.first-visit) button{margin:0;width:100%}
+}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 2px 3px #253b3510;min-width:0}
 .card:has(.open-card:hover){border-color:#849d93;box-shadow:0 4px 12px #253b3514}
@@ -265,7 +340,6 @@ form button[type=submit]{width:100%;margin-top:15px}
   button.large{padding-inline:10px;font-size:13px}
   .library>.row{align-items:flex-start;font-size:13px;margin:14px 0;min-height:35px}
   #shelf-info{flex:1}
-  #starters{margin-top:20px;padding-top:21px}
   #shelf .quiet{font-size:12px;padding-inline:5px}
   #drawing{flex-direction:column}
   #tools{height:auto;flex:none;width:100%;border-right:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(5,1fr);grid-auto-rows:40px;padding:4px}

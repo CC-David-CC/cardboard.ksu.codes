@@ -4,17 +4,13 @@ import {Board,checkModel} from './editor.js';
 import {SaveQueue,decode} from './saves.mjs';
 import {Inspection} from './inspection.js';
 import {Press} from './press.js';
+import {showLibrary,emptyLibrary} from './library.js';
 
 const blank=()=>({name:'Untitled study',width_cells:16,depth_cells:20,tile_size_um:12700,thickness_um:3000,layers:{}});
-const starters={
-  'gable-house':['A pitched roof and two openings in a familiar form.','Layered walls'],
-  'wandering-arch':['Floating islands and stairs leave space between levels.','Air gaps'],
-  'future-shock':['Offset floor plates frame a central open space.','Courtyards'],
-};
 
 window.createWorkshop = api => {
   let busy=false, disposed=false, archived=false, page='edit', epoch=0, editing=false;
-  let bundled,previewEpoch,settingsChanged=false;
+  let bundled,previewEpoch,settingsChanged=false,inspecting=null,returnToStudy=null;
   const urls=new Set();
   const compact=matchMedia('(max-width:760px)');
   const saves=new SaveQueue(api,status,()=>!!board.stroke,api.changed);
@@ -56,9 +52,15 @@ window.createWorkshop = api => {
     for(const url of urls) URL.revokeObjectURL(url);
     urls.clear();
     $('projects').replaceChildren();
-    $('studies').replaceChildren();
+    emptyLibrary();
+    returnToStudy=null;
   }
   function clearWorkspace() {
+    inspecting=null;
+    $('project-header').hidden=false;
+    $('study-header').hidden=true;
+    $('exit').title='Back to design';
+    $('exit').setAttribute('aria-label','Back to design');
     inspection.clear();
     press.clear();
     board.clear();
@@ -75,29 +77,14 @@ window.createWorkshop = api => {
     $('shelf-title').textContent=archived?'Archive':'My projects';
     label($('archive'),archived?'My projects':'Archive',archived?'back':'archive');
     $('shelf-info').textContent='Opening your workspace…';
-    $('more').hidden=$('starters').hidden=true;
+    $('more').hidden=$('starters').hidden=$('study-link').hidden=$('back-library').hidden=true;
+    $('personal').hidden=$('brand').hidden=false;
     $('new').disabled=$('archive').disabled=true;
     try {
-      const results=await Promise.all([
-        archived?api.command('archived-list',{after:null}):api.list(null),
-        archived || bundled?null:api.command('studies'),
-      ]);
+      const result=await (archived?api.command('archived-list',{after:null}):api.list(null));
       if (disposed) return;
-      if (results[1]) bundled=results[1].studies;
-      if (!archived) {
-        for(const example of bundled) {
-          const [description,topic]=starters[example.id];
-          const {open,picture}=card('studies',example.document.name,description,topic,'Use study');
-          const img=element('img');
-          img.alt='';
-          img.src='data:image/png;base64,'+example.preview;
-          picture.replaceChildren(img);
-          open.dataset.study=example.id;
-          open.onclick=()=>run(()=>create(structuredClone(example.document)));
-        }
-        $('starters').hidden=false;
-      }
-      append(results[0]);
+      append(result);
+      $('study-link').hidden=archived;
       $('new').disabled=$('archive').disabled=false;
       $('shelf').querySelector('.scroll').scrollTop=0;
     } catch(error) {
@@ -108,6 +95,57 @@ window.createWorkshop = api => {
       $('shelf-info').append(retry);
     }
   }
+  function revealStudies(visible) {
+    $('starters').hidden=$('back-library').hidden=!visible;
+    $('personal').hidden=$('brand').hidden=visible;
+    $('shelf').querySelector('.scroll').scrollTop=0;
+  }
+  $('browse').onclick=()=>run(async()=>{
+    label($('browse'),'Opening studies…','layers');
+    try {
+      bundled??=await api.command('studies');
+      if (disposed) return;
+      showLibrary(bundled,
+        study=>run(()=>inspectStudy(study)),
+        study=>run(()=>create(structuredClone(study.document))));
+      revealStudies(true);
+    } finally { if (!disposed) label($('browse'),'Browse 10 studies','layers'); }
+  });
+  $('back-library').onclick=()=>{
+    revealStudies(false);
+    emptyLibrary();
+    $('browse').focus({preventScroll:true});
+  };
+  function inspectStudy(study) {
+    // The viewer has no project ID, writable queue or accepted revision.
+    checkModel(study.document);
+    returnToStudy={top:$('shelf').querySelector('.scroll').scrollTop,
+      button:$('starters').querySelector('[data-study="'+study.id+'"] .peek')};
+    inspecting=study;
+    $('study-name').textContent=study.document.name;
+    $('project-header').hidden=$('shelf').hidden=true;
+    $('study-header').hidden=$('project').hidden=false;
+    $('exit').title='Back to study library';
+    $('exit').setAttribute('aria-label','Back to study library');
+    present('explore');
+    board.load(study.document);
+  }
+  function returnToLibrary() {
+    clearWorkspace();
+    $('shelf').hidden=false;
+    $('project').hidden=true;
+    $('shelf').querySelector('.scroll').scrollTop=returnToStudy.top;
+    const {button}=returnToStudy;
+    returnToStudy=null;
+    requestAnimationFrame(()=>button?.focus({preventScroll:true}));
+  }
+  $('leave-study').onclick=()=>run(returnToLibrary);
+  $('edit-study').onclick=()=>run(()=>{
+    const doc=structuredClone(inspecting.document);
+    clearWorkspace();
+    return create(doc);
+  });
+
   function card(parent,title,description,topic,action) {
     const item=element('article','card'), open=element('button','open-card');
     const picture=element('span','picture'),info=element('span','info');
@@ -153,7 +191,8 @@ window.createWorkshop = api => {
     $('more').onclick=()=>run(async()=>append(archived?await api.command('archived-list',{after:next}):await api.list(next)));
     $('shelf-info').textContent=archived?
       ($('projects').childElementCount?'Restore a project to continue working.':'No archived projects.') :
-      ($('projects').childElementCount?'Pick up where you left off.':'Start with a blank grid or try a study below.');
+      ($('projects').childElementCount?'Pick up where you left off.':'Your projects will appear here when you save.');
+    $('study-link').classList.toggle('first-visit',!$('projects').childElementCount);
     previewEpoch=epoch;
     for (let n=0;n<2;n++) void thumbnails(previews,epoch);
   }
@@ -266,6 +305,7 @@ window.createWorkshop = api => {
   }
   function switchPage(next,view) {
     return run(async()=>{
+      if (inspecting) { returnToLibrary(); return; }
       if (next==='make') {
         if (await leave('make')!==true) return;
         await press.open();
@@ -336,6 +376,10 @@ window.createWorkshop = api => {
   };
   document.addEventListener('keydown',e=>{
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (inspecting) {
+      if (e.key.toLowerCase()==='s') e.preventDefault();
+      return;
+    }
     const key=e.key.toLowerCase();
     if (key==='s') {
       e.preventDefault();

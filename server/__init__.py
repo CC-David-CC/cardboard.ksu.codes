@@ -20,6 +20,7 @@ from .app.bundle import bundle
 from .app.examples import EXAMPLES
 from .app.plans import plans
 from .app.thumbnail import render
+from .app.studies import architecture
 
 MAX_BYTES = 32 * 1024 * 1024
 RESOURCE = 'cardboard-studio'
@@ -73,7 +74,10 @@ def send(data, token):
 @lru_cache(maxsize=1)
 def studies():
     # Only immutable application assets are cached across accounts.
-    return [dict(example, preview=encoded(render(example['document']))) for example in EXAMPLES]
+    def illustrated(items):
+        return [dict(item, preview=encoded(render(item['document']))) for item in items]
+
+    return {'architecture': illustrated(architecture()), 'studies': illustrated(EXAMPLES)}
 
 
 def edition(db, project, expected, version):
@@ -122,7 +126,7 @@ def dispatch(store, principal, request):
         exact(request, fields)
         with store.tree(principal) as db:
             db.execute('SELECT webos_cardboard.admit()')
-        return {'studies': studies()}
+        return studies()
 
     if op in ('project-list', 'archived-list'):
         exact(request, (*fields, 'after'))

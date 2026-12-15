@@ -33,7 +33,11 @@ Fabrication asks for a deliberate save before preparing an edited design. Approv
 
 ## What runs inside WebOS
 
-Launch **Apps → CAD → Cardboard Studio** with a registered WebOS session. The private shelf offers a blank grid, the three bundled studies, and reversible Archive and Restore. Each study starts without a project ID from another user or an approval. There are no public designs, recipients, teams, exchange actions, legacy links, independent sign-in or separate project cookies. The production website and its data are unrelated to this build.
+Launch **Apps → CAD → Cardboard Studio** with a registered WebOS session. My projects starts empty and shows only projects that student has saved. New project opens a blank grid. Saving updates that project's revision history, even after renaming it. Archive and Restore are reversible.
+
+**Browse 10 studies** opens a separate library on demand. The five pairs are Vernacular cottages, Classical halls, Mediterranean courts, Modernist pavilions and Brutalist galleries. Each second version keeps the same building and adds terrain beneath it. Compare the pair on a 6 × 6 inch grid with ¼ inch cells and 4.5 mm board. The three earlier built-in exercises are available separately under a collapsed heading. No design or account comes from the live site.
+
+**Explore 3D** uses the viewer without a project ID. **Edit a copy** opens a new unsaved grid. Change the name with the pencil and choose Save to keep it. Reopening the original study gives a fresh copy with no approval or other student's edits. There are no public designs, recipients, teams, exchange actions, legacy links, independent sign-in or separate project cookies. The production website and its data are unrelated to this build.
 
 The desktop mounts `webos/index.mjs` with the native project client. The workshop uses an isolated same-origin frame. It obtains project operations from the mount and stores the current draft and undo history in memory. The working document has six fields. All geometry, inventory, thumbnail and printable shapes come from occupied cells. Credentials stay with the WebOS host. Closing the window frees the workshop, its listeners, URLs and WebGL contexts.
 

@@ -11,12 +11,13 @@
 <main id="app">
   <section id="shelf" class="page">
     <header class="bar">
-      <div class="brand"><span class="logo" data-icon="layers"></span>Cardboard Studio</div>
+      <button class="quiet" id="back-library" data-icon="back" hidden>My projects</button>
+      <div id="brand" class="brand"><span class="logo" data-icon="layers"></span>Cardboard Studio</div>
       <div class="grow"></div>
       <button class="quiet" data-help data-icon="help">Quick guide</button>
     </header>
     <div class="scroll">
-      <div class="library">
+      <div class="library" id="personal">
         <div class="heading">
           <div><p class="eyebrow" data-icon="lock">Private workspace</p><h1 id="shelf-title">My projects</h1></div>
           <button id="new" class="primary large" data-icon="plus">New project</button>
@@ -25,15 +26,58 @@
           <button id="archive" class="quiet" data-icon="archive">Archive</button></div>
         <div id="projects" class="cards"></div>
         <button id="more" hidden>Show more projects</button>
-        <div id="starters" hidden>
-          <div class="section-title"><h2>Start with a study</h2><p>Try a model, then save your own private copy.</p></div>
-          <div class="cards" id="studies"></div>
+        <div id="study-link" hidden>
+          <div class="invitation">
+            <p class="eyebrow">Study library</p>
+            <h2>Start with a building</h2>
+            <p>Explore five buildings on their own and on shaped terrain. Edit a copy and save it here when you’re ready.</p>
+            <button id="browse" data-icon="layers" class="large">Browse 10 studies</button>
+          </div>
+          <svg id="study-sketch" viewBox="0 0 380 254" aria-hidden="true" fill="none" stroke="#35584b" stroke-width="1.35" stroke-linejoin="round">
+            <defs>
+              <pattern id="paper-grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 0 40 20M40 0 0 20" stroke="#789086" stroke-width=".7"/></pattern>
+              <g id="contour">
+                <path fill="#c59455" d="M62 99v9l112 56 143-71v-9"/>
+                <path fill="#ae7c43" d="M62 99v9l112 56v-9Z"/>
+                <path fill="#ffe2a9" d="M62 99l40-20 0-10 92-46 32 16 12-6 79 40v11l-143 71Z"/>
+              </g>
+            </defs>
+            <path fill="url(#paper-grid)" stroke="#8ca69a" stroke-dasharray="3 4" opacity=".65" d="M10 146l180 90 180-90-180-90Z"/>
+            <use href="#contour" transform="translate(0,61)"/>
+            <use href="#contour" transform="translate(16,56) scale(.91)"/>
+            <use href="#contour" transform="translate(33,50) scale(.82)"/>
+            <path fill="#c38e51" d="M119 81l68 34v50l-19-9v-31l-24-12v31l-25-13Z"/>
+            <path fill="#e7b46d" fill-rule="evenodd" d="M187 115l84-42v50l-84 42ZM202 119v17l53-26V93Z"/>
+            <path fill="#ffe3a9" fill-rule="evenodd" d="M119 81l84-42 68 34-84 42Zm18 0 50 25 66-33-50-25Z"/>
+            <path stroke-dasharray="4 4" d="M119 81V57m68 58V91m84-18V49M203 39V15"/>
+            <path fill="#d4a162" d="M107 53v8l80 40 96-48v-8l-96 48Z"/>
+            <path fill="#ffedcb" fill-rule="evenodd" d="M107 53l96-48 80 40-96 48Zm58-2 28 14 32-16-28-14Z"/>
+          </svg>
         </div>
+      </div>
+      <div class="library" id="starters" hidden>
+        <div class="heading">
+          <div><p class="eyebrow">First studio · 10 models</p><h1>Study library</h1></div>
+          <label>Style <select id="style-filter"><option value="">All styles</option></select></label>
+        </div>
+        <p>Explore in 3D or edit a copy. Only your saved copies appear in My projects.</p>
+        <p class="small" id="study-scale">6 × 6 in grid · ¼ in cells · 4.5 mm cardboard</p>
+        <div id="architecture"></div>
+        <details id="extra-studies">
+          <summary>Three earlier layer exercises</summary>
+          <p>Try a pitched roof, floating pieces or a suspended courtyard on the original 8 × 10 inch grid.</p>
+          <div id="studies" class="cards"></div>
+        </details>
       </div>
     </div>
   </section>
   <section id="project" class="page" hidden>
-    <header class="bar">
+    <header class="bar" id="study-header" hidden>
+      <button class="quiet" data-icon="back" id="leave-study" aria-label="Back to study library" title="Back to study library"><span>Studies</span></button>
+      <h2 id="study-name"></h2>
+      <button class="primary" id="edit-study" data-icon="pencil">Edit a copy</button>
+    </header>
+    <header class="bar" id="project-header">
       <button class="quiet back" id="home" data-icon="back" aria-label="My projects" title="My projects"></button>
       <button id="configure" class="quiet" title="Project name, grid and material">
         <span id="project-title" data-testid="project-title"></span><span data-icon="pencil"></span>
@@ -225,6 +269,7 @@
 <dialog id="guide" aria-labelledby="guide-title">
   <div class="row"><p class="eyebrow">Quick guide</p><button data-icon="close" data-close aria-label="Close"></button></div>
   <h2 id="guide-title">Build one layer at a time</h2>
+  <h3>Try a study</h3><p>In My projects, choose Browse 10 studies. Explore a building on its own and on terrain. Edit a copy to change it. Use the pencil next to its name, then Save to keep your version.</p>
   <h3>Start a room</h3><p>Select Outline, choose a height in layers and drag between opposite corners. Use Wall for straight partitions. A layer is one sheet of cardboard. Layer 0 is the ground.</p>
   <h3>Let light in</h3><p>With the ground layer selected, drag Door or Window along a wall. Sill counts the layers below the window. Add a layer above the walls, then drag Slab across the room for a roof.</p>
   <h3>Line up the layers</h3><p>Trace below shows the previous layer in stripes. Add skips occupied levels and takes you to the next empty one. Repeat copies a layer without overwriting work. Pinch with two fingers to zoom the grid or slide both fingers to pan.</p>
