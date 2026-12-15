@@ -1,9 +1,9 @@
 /** Derived physical pieces. The saved document remains grid occupancy. */
 export function layerPieces(cells){
-  const remaining=new Map(cells.map(([x,y])=>[`${x},${y}`,[x,y]])),result=[];
   const order=(a,b)=>a[1]-b[1]||a[0]-b[0];
+  const remaining=new Map([...cells].sort(order).map(([x,y])=>[`${x},${y}`,[x,y]])),result=[];
   while(remaining.size){
-    const seed=[...remaining.values()].sort(order)[0],stack=[seed],found=[];
+    const seed=remaining.values().next().value,stack=[seed],found=[];
     remaining.delete(seed.join(','));
     while(stack.length){
       const [x,y]=stack.pop();found.push([x,y]);

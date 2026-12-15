@@ -108,6 +108,12 @@ export class Viewer {
   resize(){
     const {width,height}=this.canvas.parentElement.getBoundingClientRect();
     if(width<=0||height<=0)return;
+    if(this.sleeping && !this.disposed) {
+      this.sleeping=false;this.lastTime=performance.now();
+      this.frameId=requestAnimationFrame(t=>this.frame(t));
+    }
+    if(width===this.width && height===this.height)return;
+    this.width=width;this.height=height;
     const narrower=width/height<this.camera.aspect;
     this.renderer.setSize(width,height,false);this.camera.aspect=width/height;
     if(narrower && this.doc && !this.moved)this.preset(this.view);
@@ -158,7 +164,8 @@ export class Viewer {
     if(this.view==='top')this.camera.up.set(0,0,-1);
     if(this.view==='bottom')this.camera.up.set(0,0,1);
     this.camera.position.copy(this.center).addScaledVector(direction,distance);
-    this.camera.near=Math.max(.0001,this.doc?this.doc.thickness_um/1000/100:0.01);
+    this.camera.near=perspective && this.navigation==='orbit'
+      ?Math.max(.01,this.radius/1000):Math.max(.0001,this.doc?this.doc.thickness_um/1000/100:0.01);
     this.camera.far=distance+this.radius*20;
     this.camera.updateProjectionMatrix();this.camera.lookAt(this.center);
     if(!perspective && this.bounds){
@@ -190,7 +197,7 @@ export class Viewer {
   frame(time){
     if(this.disposed)return;
     const dt=Math.min((time-this.lastTime)/1000,.05);this.lastTime=time;
-    if(!this.canvas.clientWidth){this.keys.clear();this.frameId=requestAnimationFrame(t=>this.frame(t));return;}
+    if(!this.canvas.clientWidth){this.keys.clear();this.sleeping=true;return;}
     if(this.navigation==='orbit')this.controls.update();
     else if(this.keys.size){
       this.moved=true;

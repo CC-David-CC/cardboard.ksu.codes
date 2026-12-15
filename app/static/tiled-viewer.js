@@ -3,7 +3,8 @@ import {modelGeometry,disposeModel} from './geometry.js';
 
 /** One context, one physical mesh group, three simultaneous orthographic views. */
 export class TiledViewer {
-  constructor(onPick,onExpand){
+  constructor(onPick,onExpand,emptyStatus='Ready'){
+    this.emptyStatus=emptyStatus;
     this.canvas=document.querySelector('#tiled-canvas');this.host=this.canvas.parentElement;
     this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:true,preserveDrawingBuffer:true});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor(0xe8ebe2);
@@ -41,7 +42,10 @@ export class TiledViewer {
   draw(){
     if(!this.built)return;
     const {width:w,height:h}=this.host.getBoundingClientRect();if(w<2||h<90)return;
-    this.renderer.setSize(w,h,false);this.renderer.setScissorTest(false);
+    if(this.width!==w||this.height!==h){
+      this.renderer.setSize(w,h,false);this.width=w;this.height=h;
+    }
+    this.renderer.setScissorTest(false);
     this.renderer.setViewport(0,0,w,h);this.renderer.clear();this.renderer.setScissorTest(true);
     const bottom=Math.floor(h*.42),left=Math.floor(w/2);
     this.views=[{name:'iso',x:0,y:bottom,w,h:h-bottom-36,vector:[1,1,1]},
@@ -60,6 +64,6 @@ export class TiledViewer {
       this.renderer.setViewport(view.x,view.y,view.w,view.h);this.renderer.setScissor(view.x,view.y,view.w,view.h);this.renderer.render(this.scene,camera);
     }
     this.renderer.setScissorTest(false);this.canvas.dataset.renderVersion=String(++this.version);
-    this.host.dataset.views='iso front right';document.querySelector('#render-status').textContent='Ready';
+    this.host.dataset.views='iso front right';document.querySelector('#render-status').textContent=this.built.cells.length?'Ready':this.emptyStatus;
   }
 }

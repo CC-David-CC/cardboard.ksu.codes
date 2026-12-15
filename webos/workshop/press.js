@@ -1,4 +1,4 @@
-import {$,element,label,notice} from './ui.js';
+import {$,element,label} from './ui.js';
 
 function draw(parent,kind,props) {
   const node=document.createElementNS('http://www.w3.org/2000/svg',kind);
@@ -48,7 +48,6 @@ export class Press {
       if (!await queue.flush()) return;
       this.review=await api.command('project-approve',this.identity());
       await this.select('approved');
-      notice(`Revision ${this.review.approved} approved. Your next edit starts a new draft.`);
     });
     $('history').onclick=()=>run(()=>this.history());
     $('bed').onchange=()=>run(()=>this.load($('bed').value,0));
@@ -97,7 +96,7 @@ export class Press {
     const {approved,approvedRevision,ordinal}=this.review;
     const {version}=edition;
     const locked=approvedRevision===this.queue.revision;
-    $('approval-status').textContent=locked?`Revision ${ordinal} approved`:
+    $('approval-status').textContent=locked?`Revision ${ordinal} approved. Your next edit starts a new draft.`:
       approved?`Draft r${ordinal} · Approved r${approved} preserved`:`Draft r${ordinal} · Check the pieces before approval.`;
     $('approved').hidden=!approved;
     $('editions').hidden=!approved && version!=='history';
@@ -112,6 +111,7 @@ export class Press {
     this.page(index,!!this.piece);
   }
   page(index,preserve=false) {
+    $('download-status').textContent='';
     this.index=index;
     if (!preserve) this.piece=null;
     this.render();
@@ -199,8 +199,11 @@ export class Press {
     const fields={...this.edition,format};
     if (format!=='pdf') Object.assign(fields,{bed:this.bed,scores:this.scores});
     if (format==='ai') fields.sheet=this.index+1;
-    notice('Preparing your '+format.toUpperCase()+'…');
-    const bytes=await this.api.binary('project-export',fields);
+    const status=$('download-status');
+    status.textContent='Preparing your '+format.toUpperCase()+'…';
+    let bytes;
+    try { bytes=await this.api.binary('project-export',fields); }
+    catch(error) { status.textContent='Download failed. Try again.'; throw error; }
     const type={ai:'application/postscript',pdf:'application/pdf',zip:'application/zip'}[format];
     const url=URL.createObjectURL(new Blob([bytes],{type}));
     this.urls.add(url);
@@ -212,7 +215,7 @@ export class Press {
     document.body.append(a);
     a.click();
     a.remove();
-    notice(`Download ready · ${a.download}`);
+    status.textContent='Download ready · '+a.download;
     setTimeout(()=>{URL.revokeObjectURL(url);this.urls.delete(url);},30000);
   }
   clear() {

@@ -73,14 +73,13 @@ export class Inspection {
         for (const id of cutaways) $('layers-'+id).setAttribute('aria-pressed',id===this.mode);
         $('picked').textContent=selected?`Layer ${selected.z} · X ${selected.x} · Y ${selected.y}`:`Layer ${z} · Pick a piece to locate it`;
       } else if ($('tiles').clientWidth) {
-        this.tiled??=new TiledViewer(this.pick,name=>this.switchPage('explore',name));
+        this.tiled??=new TiledViewer(this.pick,name=>this.switchPage('explore',name),'Empty');
         this.tiled.update(doc,z,null,selected,$('show').value);
         const empty=this.tiled.built.cells.length===0;
         if (empty) {
           const hasOther=Object.keys(doc.layers).length>0;
           $('empty-tiles').querySelector('strong').textContent=hasOther?'No pieces in this view':'Your model will appear here';
           $('empty-tiles').lastElementChild.textContent=hasOther?'Choose All layers to see the entire stack.':'Try an outline on the grid.';
-          $('render-status').textContent='Empty';
         }
       }
     } catch (error) {

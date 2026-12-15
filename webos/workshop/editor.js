@@ -40,8 +40,7 @@ export class Board {
   constructor(onChange, onFrame) {
     this.onChange=onChange;
     this.onFrame=onFrame;
-    this.heights={};
-    for (const [tool,[title,,height]] of Object.entries(tools)) {
+    for (const [tool,[title]] of Object.entries(tools)) {
       const b=element('button');
       b.dataset.testid='tool-'+tool;
       b.dataset.tool=tool;
@@ -49,7 +48,6 @@ export class Board {
       b.onclick=()=>this.selectTool(tool);
       label(b,title,tool);
       $('tools').append(b);
-      this.heights[tool]=height;
     }
     $('height').oninput=()=>{
       if ($('height').validity.valid && $('height').value) this.heights[this.tool]=$('height').valueAsNumber;
@@ -80,6 +78,24 @@ export class Board {
     this.observer=new ResizeObserver(()=>this.fit(this.zoom));
     this.observer.observe($('paper'));
     const grid=$('grid');
+    // A fast drag is a drawing action, never a fling. Let the very next
+    // touch activate the toolbar. Two fingers navigate without leaving ink.
+    grid.addEventListener('touchstart',e=>{
+      e.preventDefault();
+      if (e.touches.length>1) {
+        this.cancel();
+        const paper=$('paper');
+        const [a,b]=e.touches;
+        this.pan={x:(a.clientX+b.clientX)/2+paper.scrollLeft,
+                  y:(a.clientY+b.clientY)/2+paper.scrollTop};
+      }
+    },{passive:false});
+    grid.addEventListener('touchmove',e=>{
+      if (!this.pan || e.touches.length!==2) return;
+      const [a,b]=e.touches;
+      $('paper').scrollTo(this.pan.x-(a.clientX+b.clientX)/2,this.pan.y-(a.clientY+b.clientY)/2);
+    });
+    grid.ontouchcancel=grid.ontouchend=e=>{ if (!e.touches.length) this.pan=null; };
     grid.onpointerdown=e=>this.startStroke(e);
     grid.onpointermove=e=>this.previewStroke(e);
     grid.onpointerup=e=>this.finishStroke(e);
@@ -102,6 +118,10 @@ export class Board {
     this.z=top(doc);
     this.zoom=1;
     this.selected=null;
+    this.pan=null;
+    this.heights=Object.fromEntries(Object.entries(tools).map(([id,t])=>[id,t[2]]));
+    $('sill').value=2;
+    $('ghost').checked=true;
     this.focus='0,0';
     this.selectTool('paint');
     this.refresh();
@@ -120,7 +140,6 @@ export class Board {
     if (this.stroke) return;
     this.tool=tool;
     all('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool));
-    $('hint').textContent=tools[tool][1];
     $('sill-group').hidden=tool!=='window';
     $('height-group').hidden=!tools[tool][2];
     $('height-group').firstElementChild.textContent=tool==='terrain'?'Steps':'Height';
@@ -129,6 +148,14 @@ export class Board {
   }
   dimensions() {
     const amount=$('height').valueAsNumber;
+    const start=this.z+(this.tool==='window'?$('sill').valueAsNumber:0);
+    const last=start+amount-1;
+    let hint=tools[this.tool][1];
+    if (['window','door'].includes(this.tool) && Number.isInteger(last) && amount>0) {
+      hint=`Drag along a wall to cut ${amount===1?'layer '+start:'layers '+start+'–'+last}.`;
+      if (this.tool==='window') hint+=' The sill stays below.';
+    }
+    $('hint').textContent=hint;
     $('rise').textContent=tools[this.tool][2] && Number.isInteger(amount) && amount>0
       ? `${mm(amount*this.doc.thickness_um)} mm`
       : `${inches(this.doc.tile_size_um)} in per cell`;
@@ -260,11 +287,15 @@ export class Board {
   fit(zoom) {
     const paper=$('paper');
     if (!this.doc || !paper.clientWidth || !paper.clientHeight) return;
+    const cx=(paper.scrollLeft+paper.clientWidth/2)/Math.max(1,paper.scrollWidth);
+    const cy=(paper.scrollTop+paper.clientHeight/2)/Math.max(1,paper.scrollHeight);
+    const changed=zoom!==this.zoom;
     this.zoom=Math.max(1,Math.min(5,zoom));
     const {width_cells:w,depth_cells:h}=this.doc;
     const size=Math.min((paper.clientWidth-56)/w,(paper.clientHeight-54)/h)*this.zoom;
     $('grid').style.width=Math.max(1,Math.floor(w*size))+'px';
     $('grid').style.height=Math.max(1,Math.floor(h*size))+'px';
+    if (changed) paper.scrollTo(cx*paper.scrollWidth-paper.clientWidth/2,cy*paper.scrollHeight-paper.clientHeight/2);
     $('smaller').disabled=this.zoom===1;
     $('bigger').disabled=this.zoom===5;
     $('fit').textContent=this.zoom===1?'Fit':Math.round(this.zoom*100)+'%';
@@ -302,7 +333,7 @@ export class Board {
       index((e.clientY-rect.top)/rect.height,this.doc.depth_cells)];
   }
   startStroke(e) {
-    if (e.button!==0 || !e.isPrimary || this.stroke) return;
+    if (e.button!==0 || !e.isPrimary || this.stroke || this.pan) return;
     e.preventDefault();
     const a=this.point(e);
     this.focusCell(a);
