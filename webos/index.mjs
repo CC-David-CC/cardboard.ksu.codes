@@ -146,8 +146,13 @@ export function mount(host) {
     });
     if (!preview) return transfer;
     previews.add(transfer);
-    try { return await transfer; }
+    let data;
+    try { data=await transfer; }
     finally { previews.delete(transfer); }
+    // Never create a temporary image URL inside a closing frame. A cancelled
+    // session transition can resume the existing shelf without another fetch.
+    if (pause) { await pause.waiting; check(); }
+    return data;
   }
   const ready = (async () => {
     await loaded;
