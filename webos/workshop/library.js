@@ -25,9 +25,9 @@ function studyCard(study, inspect, edit) {
     study.site_layers?`Layers 0–${study.site_layers-1} form the site.`:'Start with the building alone.',tag,
   ];
   text.append(element('span','eyebrow',topic), element('h3','',name), element('p','',hint));
-  const use=element('button','use','Edit a copy');
+  const use=element('button','use');
   use.setAttribute('aria-label','Edit a copy of '+name);
-  use.prepend(icon('pencil'));
+  use.append(icon('pencil'),element('span','','Edit a copy'));
   use.onclick=()=>edit(study);
   text.append(use);
   item.append(peek,text);
@@ -47,7 +47,7 @@ export function showLibrary({architecture,studies}, inspect, edit) {
       row=element('section','study-pair');
       byStyle.set(style,row);
       const guide=element('div','compare');
-      guide.append(element('span','eyebrow','Study '+String(byStyle.size).padStart(2,'0')),
+      guide.append(element('span','eyebrow','Pair '+String(byStyle.size).padStart(2,'0')),
         element('h2','',style),element('p','',description));
       row.append(guide);
       filter.add(new Option(style,style));
