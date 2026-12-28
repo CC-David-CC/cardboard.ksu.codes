@@ -451,3 +451,4 @@ form button[type=submit]{width:100%;margin-top:15px}
 #studio .footer [data-renderer=canvas2d]::before{background:#ac7528}
 #studio .footer [data-renderer=none]{color:#7e3e20}
 #studio .footer [data-renderer=none]::before{background:#ad5833}
+#studio .footer [data-renderer=none]+span,#tiles [data-renderer=none]~button{display:none}

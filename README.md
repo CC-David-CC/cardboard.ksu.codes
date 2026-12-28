@@ -73,7 +73,9 @@ the downloaded PDF at **100% / Actual Size** and measure its calibration square.
 The following setup runs the classic standalone reference with a separate disposable database. Its local accounts, public catalog and autosave behavior belong to that version. For the hosted edition, use [the WebOS release guide](deploy/EDITION.md).
 
 Use **Python 3.11–3.13** on Linux. Python 3.12 is used by the managed production
-host. A WebGL-capable browser is required for interactive 3D.
+host. Both editions use WebGL 2 when available. If it is blocked or lost,
+a Canvas 2D renderer displays the same 3D model on the CPU. Editing and
+exporting remain available even if both preview methods fail.
 
 ```bash
 git clone https://github.com/CC-David-CC/cardboard.ksu.codes.git

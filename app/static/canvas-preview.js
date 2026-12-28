@@ -134,8 +134,8 @@ export class CanvasPreview {
 
   resize(w,h) {
     const scale=Math.min(2,Math.sqrt(maxPixels/(w*h)),4096/w,4096/h);
-    this.width=this.canvas.width=Math.max(1,Math.round(w*scale));
-    this.height=this.canvas.height=Math.max(1,Math.round(h*scale));
+    this.width=this.canvas.width=Math.max(1,Math.floor(w*scale));
+    this.height=this.canvas.height=Math.max(1,Math.floor(h*scale));
     this.scaleX=this.width/w;
     this.scaleY=this.height/h;
     this.image=this.ctx.createImageData(this.width,this.height);
