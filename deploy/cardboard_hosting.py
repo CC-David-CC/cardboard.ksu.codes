@@ -16,8 +16,7 @@ import time
 import shutil
 
 DOMAIN = 'cardboard.ksu.codes'
-DATA = Path('/var/lib/cardboard-studio')
-CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
+CSP = "default-src 'none'; style-src 'self'; img-src data:; frame-src https://ksu.codes/cardboard.html; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'"
 
 
 def check(s):
@@ -30,12 +29,7 @@ def unit(s):
     from common import unit as standard_unit
     original = dict(s)
     original.pop('cardboard_studio')
-    return standard_unit(original).replace(
-        'Environment=PYTHONDONTWRITEBYTECODE=1\n',
-        'Environment=PYTHONDONTWRITEBYTECODE=1\n'
-        f'Environment=CARDBOARD_DATA_DIR={DATA}\n'
-        'StateDirectory=cardboard-studio\nStateDirectoryMode=0700\n'
-        f'ReadWritePaths={DATA}\n')
+    return standard_unit(original)
 
 
 def caddy_lines(s):
@@ -61,16 +55,18 @@ def request(s, path='/healthz', port=None):
 
 
 def deploy(s, w):
-    """Immutable release, isolated candidate database, existing operator rollback."""
+    """Install only the stateless outer page, never the classic account server."""
     check(s)
     a, owner = w.account(s), w.owner()
     source = w.ROOT / 'sites' / s['domain']
+    source = source / 'shell'
     lock = source / 'requirements.lock.txt'
     if not lock.is_file():
         raise RuntimeError('A reviewed Linux runtime dependency lock is required')
-    files = sorted(p for p in (source / 'app').rglob('*') if p.is_file())
-    if any(p.is_symlink() for p in (source / 'app').rglob('*')):
-        raise RuntimeError('Application source must not contain symlinks')
+    names = {'__init__.py', 'main.py', 'index.html', 'maintenance.html', 'shell.css'}
+    files = [source / n for n in sorted(names)]
+    if source.is_symlink() or any(p.is_symlink() or not p.is_file() for p in [*files, lock]):
+        raise RuntimeError('Unexpected Cardboard shell input')
     digest = hashlib.sha256()
     for p in files + [lock]:
         digest.update(p.relative_to(source).as_posix().encode())
@@ -79,7 +75,9 @@ def deploy(s, w):
     dest = w.BASE / s['domain'] / 'releases' / rid
     dest.mkdir(mode=0o750)
     os.chown(dest, owner.pw_uid, a.pw_gid)
-    shutil.copytree(source / 'app', dest / 'app')
+    (dest / 'app').mkdir()
+    for p in files:
+        shutil.copy2(p, dest / 'app' / p.name)
     shutil.copy2(lock, dest / 'requirements.lock.txt')
     for p in [dest] + list(dest.rglob('*')):
         os.chown(p, owner.pw_uid, a.pw_gid)
@@ -93,7 +91,7 @@ def deploy(s, w):
             executable = p.stat().st_mode & stat.S_IXUSR
             os.chown(p, 0, a.pw_gid)
             os.chmod(p, 0o750 if p.is_dir() or executable else 0o640)
-    # The candidate cannot create or modify the real project's SQLite database.
+    # The private loopback candidate has no account store or signing keys.
     with tempfile.TemporaryDirectory(prefix='candidate-', dir=w.BASE / s['domain']) as temporary:
         os.chown(temporary, a.pw_uid, a.pw_gid)
         with socket.socket() as probe:
@@ -103,7 +101,7 @@ def deploy(s, w):
         w.STATE.mkdir(exist_ok=True, mode=0o700)
         with log_path.open('w') as log:
             process = subprocess.Popen(['runuser', '-u', s['user'], '--', 'env',
-                'PYTHONDONTWRITEBYTECODE=1', 'CARDBOARD_DATA_DIR=' + temporary,
+                'PYTHONDONTWRITEBYTECODE=1',
                 py, '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1',
                 '--port', str(port), '--no-access-log'], cwd=dest,
                 stdout=log, stderr=log, start_new_session=True)
@@ -123,8 +121,6 @@ def deploy(s, w):
                 if process.poll() is None:
                     os.killpg(process.pid, signal.SIGTERM)
                 process.wait(timeout=20)
-    if not (DATA / 'studio.sqlite3').is_file():
-        raise RuntimeError('Preserved production database must be installed before activation')
     prior = w.release_state(s)
     w.point(s, rid)
     try:
@@ -153,25 +149,25 @@ def smoke(s, fetch):
     redirect_status = status
     status, body, headers, certificate = fetch(d)
     assert status == 200 and b'<title>Cardboard Studio</title>' in body
-    assert "script-src 'self'" in headers['content-security-policy']
-    assert "form-action 'self'" in headers['content-security-policy']
+    assert "frame-src https://ksu.codes/cardboard.html" in headers['content-security-policy']
+    assert "frame-ancestors 'none'" in headers['content-security-policy']
+    assert "form-action 'none'" in headers['content-security-policy']
     assert headers['x-content-type-options'] == 'nosniff'
-    for route, marker in [('/catalog', b'Design catalog'), ('/static/main.js', b'function'),
-                          ('/static/style.css', b'body')]:
-        code, body, _, _ = fetch(d, route)
-        assert code == 200 and marker in body, route
+    assert headers['cross-origin-embedder-policy'] == 'require-corp'
+    assert b'src="https://ksu.codes/cardboard.html"' in body and b'<form' not in body
+    code, body, _, _ = fetch(d, '/shell.css')
+    assert code == 200 and b'iframe' in body
     code, body, headers, _ = fetch(d, '/api/health')
     assert code == 200 and json.loads(body) == {'status': 'ok'}
     assert headers['cache-control'] == 'no-store'
-    code, body, _, _ = fetch(d, '/api/catalog')
-    assert code == 200 and len(json.loads(body)['starters']) == 3
-    code, _, _, _ = fetch(d, '/api/projects')
-    assert code == 401
+    for route in ('/api/auth/me', '/api/catalog', '/api/projects', '/api/workshop'):
+        code, _, _, _ = fetch(d, route)
+        assert code == 404, route
     for route in ['/.env', '/.git/config', '/app/main.py', '/project-data/studio.sqlite3',
                   '/requirements.lock.txt', '/.venv/pyvenv.cfg', '/static/%2e%2e/%2e%2e/etc/passwd']:
         code, body, _, _ = fetch(d, route)
         assert code in (403, 404) and b'root:x:' not in body, route
     return {'result': 'PASS', 'http_redirect': redirect_status, 'https_get': 200,
             'certificate': certificate, 'checks': ['verified TLS', 'path-preserving redirect',
-            'home/catalog/static assets', 'application CSP', 'health', 'public catalog',
-            'owner session required', 'private source and data denied']}
+            'Cardboard shell and styles', 'application CSP', 'health',
+            'legacy APIs retired', 'private source and data denied']}

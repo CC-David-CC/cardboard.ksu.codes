@@ -60,8 +60,8 @@ def prepare(host, output):
     added['sites'].append(site)
     after.validate(added)
     assert tomllib.loads(after.dump(added)) == added
-    assert 'StateDirectory=cardboard-studio' in after.unit(site)
-    assert 'ReadWritePaths=/var/lib/cardboard-studio' in after.unit(site)
+    assert 'StateDirectory=cardboard-studio' not in after.unit(site)
+    assert 'ReadWritePaths=/var/lib/cardboard-studio' not in after.unit(site)
     assert 'form-action' in after.caddy(added, 'production')
     bad = deepcopy(added)
     bad['sites'][-1]['domain'] = 'wrong.example.com'
