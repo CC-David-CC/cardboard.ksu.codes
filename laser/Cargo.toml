@@ -4,7 +4,7 @@ version = "1.0.0"
 edition = "2024"
 publish = false
 
-# Resolved from the same two gitlinks as the packaged WebOS backend.
+# Use the independent print-library revision in vectorcraft.rev.
 [dependencies]
 vectorcraft-color = { path = "../../vectorcraft/crates/color" }
 vectorcraft-doc = { path = "../../vectorcraft/crates/doc" }

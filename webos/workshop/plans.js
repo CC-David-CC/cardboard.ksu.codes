@@ -26,9 +26,10 @@ export class PlanPreview {
   async open(bytes,valid) {
     const epoch=++this.epoch;
     try {
+      await import('./pdf-compat.mjs');
       const pdf=await import('../pdfjs/pdf.min.mjs');
       if (epoch!==this.epoch) return;
-      pdf.GlobalWorkerOptions.workerSrc=new URL('../pdfjs/pdf.worker.min.mjs',import.meta.url).href;
+      pdf.GlobalWorkerOptions.workerSrc=new URL('./pdf-worker.mjs',import.meta.url).href;
       const task=pdf.getDocument({data:new Uint8Array(bytes),useSystemFonts:true,isEvalSupported:false});
       this.task=task;
       const book=await task.promise, outline=await book.getOutline();
