@@ -21,6 +21,7 @@ export class Inspection {
     this.switchPage=switchPage;
     this.mode='all';
     choices(inspectModes,'viewer-camera','view',view=>{
+      if (!this.viewer) return;
       this.viewer.preset(view);
       this.viewer.canvas.focus();
     });
@@ -30,7 +31,7 @@ export class Inspection {
     });
     $('expand').onclick=()=>switchPage('explore');
     $('show').onchange=()=>this.draw('views');
-    $('reset').onclick=()=>this.viewer.preset('iso');
+    $('reset').onclick=()=>this.viewer?.preset('iso');
     $('exit').onclick=async()=>{
       if (document.fullscreenElement) await document.exitFullscreen();
       switchPage('edit');
@@ -48,6 +49,7 @@ export class Inspection {
       $('fullscreen').title=title;
     });
     for (const navigation of ['orbit','fly']) $('mode-'+navigation).onclick=()=>{
+      if (!this.viewer) return;
       this.viewer.setNavigation(navigation);
       this.viewer.canvas.focus();
     };
@@ -83,8 +85,14 @@ export class Inspection {
         }
       }
     } catch (error) {
-      notice('3D rendering is unavailable. Check WebGL and reopen the studio.');
-      throw error;
+      // A display failure must never interrupt board.load, a stroke, or a save.
+      const target=page==='explore'?'explorer-render-status':'render-status';
+      $(target).textContent='Preview off';
+      if (!this.reported) {
+        this.reported=true;
+        console.error('Cardboard preview error',error);
+        notice('Preview unavailable. You can still edit on the grid, save and export.');
+      }
     }
   }
   clear() {
@@ -97,6 +105,7 @@ export class Inspection {
       canvas.replaceWith(fresh);
     }
     this.viewer=this.tiled=null;
+    this.reported=false;
     this.mode='all';
     $('show').value='all';
   }

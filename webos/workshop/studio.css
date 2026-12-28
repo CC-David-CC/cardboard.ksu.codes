@@ -444,3 +444,10 @@ form button[type=submit]{width:100%;margin-top:15px}
 #app[aria-busy=true]{cursor:progress}
 #shelf-info .quiet{margin-left:6px}
 #recovery{max-height:30vh;overflow:auto}
+
+.preview-recovery{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.preview-unavailable{display:grid;place-items:center;position:absolute;inset:0;z-index:3;padding:24px;background:#f6f5ec;color:#344941;font-size:14px;line-height:1.5;text-align:center}
+#studio .footer [data-renderer=canvas2d]{flex:none;color:#695222}
+#studio .footer [data-renderer=canvas2d]::before{background:#ac7528}
+#studio .footer [data-renderer=none]{color:#7e3e20}
+#studio .footer [data-renderer=none]::before{background:#ad5833}

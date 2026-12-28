@@ -1,3 +1,4 @@
+import {PreviewRenderer} from './preview-renderer.js';
 import * as THREE from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import {modelGeometry,disposeModel} from './geometry.js';
@@ -9,10 +10,7 @@ export class Viewer {
   constructor(onPick) {
     this.canvas = document.querySelector('#viewer-canvas');
     this.status = document.querySelector('#explorer-render-status');
-    this.renderer = new THREE.WebGLRenderer({canvas:this.canvas, antialias:true, preserveDrawingBuffer:true});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-    this.renderer.setClearColor(0xe8ebe2);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer=new PreviewRenderer(this.canvas,this.status,()=>{this.dirty=true;});
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight(0xfff9e9,0x68715d,2.7));
     const light = new THREE.DirectionalLight(0xffffff,3.2);
@@ -81,7 +79,7 @@ export class Viewer {
       }
     });
     const release=(e,cancelled=false)=>{
-      if(!cancelled&&!this.touchGesture&&this.down && Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<5 && this.meshes){
+      if(this.renderer.backend!=='none'&&!cancelled&&!this.touchGesture&&this.down && Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<5 && this.meshes){
         const box=this.canvas.getBoundingClientRect();
         const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-box.left)/box.width*2-1,-(e.clientY-box.top)/box.height*2+1),this.camera);
         const hit=ray.intersectObjects(this.meshes)[0];if(hit)onPick(hit.object.userData.faceCells[hit.faceIndex]);
@@ -102,7 +100,6 @@ export class Viewer {
     this.controls.dispose();
     if(this.group)disposeModel(this.group);
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
     this.doc=this.meshes=this.group=null;
   }
   resize(){
@@ -115,7 +112,7 @@ export class Viewer {
     if(width===this.width && height===this.height)return;
     this.width=width;this.height=height;
     const narrower=width/height<this.camera.aspect;
-    this.renderer.setSize(width,height,false);this.camera.aspect=width/height;
+    this.renderer.resize(width,height);this.camera.aspect=width/height;
     if(narrower && this.doc && !this.moved)this.preset(this.view);
     if(this.camera.isOrthographicCamera){
       const halfHeight=(this.camera.top-this.camera.bottom)/2;
@@ -212,8 +209,8 @@ export class Viewer {
       this.dirty=true;
     }
     if(this.dirty && this.doc){
-      this.renderer.render(this.scene,this.camera);
-      this.canvas.dataset.renderVersion=String(++this.version);this.status.textContent='Ready';this.dirty=false;
+      this.renderer.render(this.scene,[{x:0,y:0,w:this.width,h:this.height,camera:this.camera}]);
+      this.canvas.dataset.renderVersion=String(++this.version);this.dirty=false;
     }
     this.frameId=requestAnimationFrame(t=>this.frame(t));
   }

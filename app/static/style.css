@@ -17,3 +17,6 @@
 .project-card img:not([src]){visibility:hidden}
 
 .project-actions{flex-direction:column;align-items:flex-end;min-width:210px}.project-actions [role=status]{margin:0}#save-countdown{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}@media(max-width:760px){.project-actions{align-items:flex-start}}
+
+.preview-recovery{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.preview-unavailable{display:grid;place-items:center;position:absolute;inset:0;z-index:3;padding:24px;background:#f6f5ec;color:#344941;font-size:14px;line-height:1.5;text-align:center}

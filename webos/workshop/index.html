@@ -164,7 +164,7 @@
             <button data-tile-view="right" data-testid="tile-right">Right</button>
             <div id="empty-tiles" class="empty" hidden><span data-icon="layers"></span><strong>Your model will appear here</strong><span>Try an outline on the grid.</span></div>
           </div>
-          <div class="footer"><span id="render-status" data-testid="render-status"></span>
+          <div class="footer"><span id="render-status" role="status" data-testid="render-status"></span>
             <span>Pick a piece to find its layer</span></div>
         </section>
       </div>
@@ -186,7 +186,7 @@
           <div id="empty-view" class="empty" hidden>No pieces in this view</div>
           <span id="picked"></span>
         </div>
-        <div class="footer"><span id="explorer-render-status"></span><span id="camera-help"></span></div>
+        <div class="footer"><span id="explorer-render-status" role="status"></span><span id="camera-help"></span></div>
       </section>
       <section id="fabricate" hidden>
         <section class="panel" id="sheet-panel">
@@ -319,6 +319,7 @@
   <h3>Line up the layers</h3><p>Trace below shows the previous layer in stripes. Add skips occupied levels and takes you to the next empty one. Repeat copies a layer without overwriting work. Pinch with two fingers to zoom the grid or slide both fingers to pan.</p>
   <h3>Shape a site</h3><p>Drag Terrain to make nested steps. Each level moves in one grid cell. Use Draw to change a contour or Repeat to thicken a layer.</p>
   <h3>Check the structure</h3><p>Side-by-side cells become one piece. Corners stay separate. Empty levels leave air gaps. Plan supports for any floating pieces.</p>
+  <h3>CPU preview</h3><p>If your browser cannot use WebGL 2, the computer draws the same pieces using its CPU. You can still pick a piece, rotate the model and change views. Large designs may respond more slowly. Your saved layers and print dimensions stay the same.</p>
   <h3>Prepare for the lab</h3><p>Fabricate arranges all copies on sheets at actual size. Red paths are cuts. To add a yellow score, choose Add scores, pick a piece, then choose a dashed edge. These marks apply to the current export. Approval preserves a copy of your model while you keep designing.</p>
   <h3>Match pieces to layers</h3><p>Choose Select in Design to find a piece ID. L3-P2 means layer 3, piece 2. Preview PDF lists every use of each shape and includes sheet maps. Black labels are on by default in Illustrator sheets. Confirm marking with lab staff or uncheck the option for paper labels only.</p>
   <h3>Save your work</h3><p>Press Save to keep a revision in My projects. You can try changes and explore in 3D before you save. There is no autosave. Before leaving, choose Save, Discard or Cancel.</p>

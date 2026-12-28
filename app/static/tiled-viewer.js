@@ -1,3 +1,4 @@
+import {PreviewRenderer} from './preview-renderer.js';
 import * as THREE from './vendor/three.module.js';
 import {modelGeometry,disposeModel} from './geometry.js';
 
@@ -6,9 +7,7 @@ export class TiledViewer {
   constructor(onPick,onExpand,emptyStatus='Ready'){
     this.emptyStatus=emptyStatus;
     this.canvas=document.querySelector('#tiled-canvas');this.host=this.canvas.parentElement;
-    this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:true,preserveDrawingBuffer:true});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor(0xe8ebe2);
-    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer=new PreviewRenderer(this.canvas,document.querySelector('#render-status'),()=>this.draw());
     this.scene=new THREE.Scene();this.scene.add(new THREE.HemisphereLight(0xfff9e9,0x68715d,2.7));
     const light=new THREE.DirectionalLight(0xffffff,3.2);light.position.set(-200,500,-100);this.scene.add(light);
     this.version=0;
@@ -16,7 +15,7 @@ export class TiledViewer {
     this.observer.observe(this.host);
     for(const button of this.host.querySelectorAll('[data-tile-view]'))button.onclick=()=>onExpand(button.dataset.tileView);
     this.canvas.onclick=e=>{
-      if(!this.views)return;
+      if(!this.views || this.renderer.backend==='none')return;
       const rect=this.canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=rect.height-(e.clientY-rect.top);
       const view=this.views.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h);
       if(!view)return;
@@ -31,7 +30,6 @@ export class TiledViewer {
     if(this.built)disposeModel(this.built.group);
     this.built=this.views=null;
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
   }
   update(doc,layer,mode,selection,visibility='through'){
     if(this.built){this.scene.remove(this.built.group);disposeModel(this.built.group);}
@@ -43,10 +41,8 @@ export class TiledViewer {
     if(!this.built)return;
     const {width:w,height:h}=this.host.getBoundingClientRect();if(w<2||h<90)return;
     if(this.width!==w||this.height!==h){
-      this.renderer.setSize(w,h,false);this.width=w;this.height=h;
+      this.renderer.resize(w,h);this.width=w;this.height=h;
     }
-    this.renderer.setScissorTest(false);
-    this.renderer.setViewport(0,0,w,h);this.renderer.clear();this.renderer.setScissorTest(true);
     const bottom=Math.floor(h*.42),left=Math.floor(w/2);
     this.views=[{name:'iso',x:0,y:bottom,w,h:h-bottom-36,vector:[1,1,1]},
       {name:'front',x:0,y:0,w:left,h:bottom-36,vector:[0,0,-1]},
@@ -61,9 +57,9 @@ export class TiledViewer {
       }
       const aspect=view.w/view.h,half=Math.max(ey,ex/aspect)*1.18;
       camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();view.camera=camera;
-      this.renderer.setViewport(view.x,view.y,view.w,view.h);this.renderer.setScissor(view.x,view.y,view.w,view.h);this.renderer.render(this.scene,camera);
     }
-    this.renderer.setScissorTest(false);this.canvas.dataset.renderVersion=String(++this.version);
-    this.host.dataset.views='iso front right';document.querySelector('#render-status').textContent=this.built.cells.length?'Ready':this.emptyStatus;
+    this.renderer.render(this.scene,this.views,this.built.cells.length?'Ready':this.emptyStatus);
+    this.canvas.dataset.renderVersion=String(++this.version);
+    this.host.dataset.views='iso front right';
   }
 }
