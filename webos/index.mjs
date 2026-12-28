@@ -47,11 +47,11 @@ export function mount(host) {
       actions.append(textButton('Cancel',closePrompt));
       if (scope!=='make') actions.append(textButton('Discard',()=>finish('discard'),'codi-confirm-danger'));
       const save=textButton(conflict?'Save as new':'Save',()=>finish(conflict?'copy':'save'));
-      save.autofocus=true;
       actions.append(save);
       dialog.addEventListener('cancel',e=>{e.preventDefault();finish('cancel');});
       document.body.append(dialog);
       dialog.showModal();
+      save.focus({preventScroll:true});
     });
   }
   const changes=new Set();

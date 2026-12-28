@@ -1,3 +1,5 @@
+> **Historical standalone installation.** The hosted workshop now uses shared WebOS accounts and PostgreSQL. Follow [the current hosting guide](EDITION.md). Keep the classic database and transfer procedures offline.
+
 # Linux hosting and storage
 
 The source of record is the private box-git repository:

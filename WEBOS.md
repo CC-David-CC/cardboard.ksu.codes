@@ -1,5 +1,7 @@
 # Cardboard Studio in WebOS
 
+See [the current hosting guide](deploy/EDITION.md) for the two entry points, the shared database, and the source pins. The platform review below describes the original storage design.
+
 ## Two platform features to reuse
 
 Source review on 2026-12-15 against WebOS `01f69992619c79bcdb42d89ebec3107f9e349808` and Storage `612c0f485ff3a1710e4587c96bfba679dad82bb4`. Paths below are relative to the WebOS checkout. These are platform contracts. The separate qualification report records what passed on the assembled candidate.

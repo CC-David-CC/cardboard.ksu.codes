@@ -44,6 +44,7 @@ export class PlanPreview {
       $('plan-page').max=book.numPages;
       $('plan-total').textContent='of '+book.numPages;
       $('plans').showModal();
+      $('plans').querySelector('[data-close]').focus({preventScroll:true});
       this.page(sections.find(s=>s.name==='Placement list')?.page||1,1);
       this.resize.observe($('plan-view'));
     } catch (error) {

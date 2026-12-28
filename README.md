@@ -1,6 +1,6 @@
-**WebOS integration branch** · [Private Cardboard Studio, manual saving and laser exports](WEBOS.md)
+**[Open Cardboard Studio](https://cardboard.ksu.codes/)** · [WebOS integration](WEBOS.md) · [Hosting](deploy/EDITION.md)
 
-The WebOS parent owns the signed launcher, packaging and qualification commands in `tests/cardboard/`. The standalone application and its development instructions follow.
+Use your [ksu.codes](https://ksu.codes/) account on either site. Cardboard opens automatically after sign-in on the small desktop. The right-hand Apps menu also offers Files, VectorCraft and Account Management. On the full site, choose **Applications → CAD → Cardboard Studio**. Both open the same private **My projects** library.
 
 <div align="center">
 
@@ -24,17 +24,17 @@ shape into a continuous physical cut piece, preserving its holes and the spaces
 between layers. Inspect the result from several angles, approve a saved revision,
 and download the plans.
 
-- **Draw and revise.** Paint, erase, duplicate layers, undo and redo. Designs autosave,
-  with visible waiting, saving, and saved states.
+- **Draw and revise.** Paint, erase, duplicate layers, undo and redo. Use **Save** or Ctrl/⌘+S to store a revision.
+  The workshop asks about unsaved changes before closing or fabrication.
 - **See three views together.** Isometric, front, and right views stay beside the
   editor. Open the larger explorer for orbit, fly, fullscreen, and exploded views.
 - **Print at actual size.** Vector PDF templates preserve exterior outlines and holes.
-  Identical layers share a template with a copy count; oversized pieces use registered
+  Identical layers share a template with a copy count. Oversized pieces use registered
   paper sections.
 - **Keep an approved version.** Approval freezes the saved revision. Later edits create
   a new draft while its approved PDF and ZIP remain available.
-- **Run your own workshop.** FastAPI, SQLite, and locally bundled Three.js. No Node
-  runtime, hosted database, CDN, telemetry, or external AI service is required by the app.
+- **Make a kit from your drawing.** In **Fabricate**, select a saved revision, then **Preview PDF & placement list**. Download the PDF, individual Illustrator sheets or **Complete kit .zip** with the project, plans and laser sheets. Print at 100% and measure the calibration page first.
+- **Find your work again.** Reopen the design in **My projects**. The Files service stores project revisions in PostgreSQL. Browser downloads go to your device.
 
 ## Start with an idea
 
@@ -67,6 +67,8 @@ the downloaded PDF at **100% / Actual Size** and measure its calibration square.
 </details>
 
 ## Run locally
+
+The following setup runs the classic standalone reference with a separate disposable database. Its local accounts, public catalog and autosave behavior belong to that version. For the hosted edition, use [the WebOS release guide](deploy/EDITION.md).
 
 Use **Python 3.11–3.13** on Linux. Python 3.12 is used by the managed production
 host. A WebGL-capable browser is required for interactive 3D.

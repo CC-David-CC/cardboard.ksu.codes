@@ -1,3 +1,5 @@
+> **Historical standalone installation.** The hosted workshop now uses shared WebOS accounts and PostgreSQL. Follow [the current hosting guide](EDITION.md). Keep the classic database and transfer procedures offline.
+
 # Production deployment record
 
 Live URL: https://cardboard.ksu.codes
