@@ -45,6 +45,7 @@ export class Press {
     this.urls=new Map();
     this.preview=new PlanPreview();
     $('preview-plans').onclick=()=>run(()=>this.download('pdf',true));
+    $('save-export').onclick=()=>run(()=>this.download($('export-format').value,false,true));
     $('save-plans').onclick=()=>{
       $('plans').close();
       run(()=>this.download('pdf'));
@@ -251,7 +252,7 @@ export class Press {
     $('older').onclick=()=>this.run(()=>this.history(rows.next));
     if (!$('revisions').open) $('revisions').showModal();
   }
-  async download(format,preview=false) {
+  async download(format,preview=false,toFiles=false) {
     if (this.queue.dirty || this.queue.pending) throw Error('Save this draft before downloading.');
     const fields={...this.edition,format,bed:this.bed,scores:this.scores,labels:this.job.assembly_labels};
     if (format==='ai') fields.sheet=this.index+1;
@@ -265,12 +266,23 @@ export class Press {
       return this.preview.open(bytes,this.api.valid);
     }
     const type={ai:'application/postscript',pdf:'application/pdf',zip:'application/zip'}[format];
-    const url=URL.createObjectURL(new Blob([bytes],{type}));
     const a=element('a');
-    a.href=url;
     const name=this.job.source_name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,65);
     const sheet=format==='ai'?'-sheet-'+String(fields.sheet).padStart(2,'0'):'';
     a.download=`${name}-${fields.version}-r${this.job.source_revision}${sheet}.${format}`;
+    if (toFiles) {
+      status.textContent='Choose a folder in Files.';
+      try {
+        const path=await this.api.saveExport(a.download,bytes);
+        status.textContent=path?'Saved in Files · '+path:'Save cancelled.';
+      } catch (error) {
+        status.textContent='Could not confirm the save. Check Files.';
+        throw error;
+      }
+      return;
+    }
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
+    a.href=url;
     document.body.append(a);
     a.click();
     a.remove();

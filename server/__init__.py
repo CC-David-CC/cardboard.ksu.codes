@@ -16,7 +16,7 @@ if not (Path(__file__).parent / 'app').is_dir():
     __path__.append(str(Path(__file__).resolve().parents[1]))
 
 from .app import fabrication, model
-from .app.bundle import bundle
+from .app.bundle import bundle, project_bytes
 from .app.examples import EXAMPLES
 from .app.plans import plans
 from .app.thumbnail import render
@@ -127,6 +127,25 @@ def dispatch(store, principal, request):
         with store.tree(principal) as db:
             db.execute('SELECT webos_cardboard.admit()')
         return studies()
+
+    if op == 'project-import':
+        exact(request, (*fields, 'data'))
+        with store.tree(principal) as db:
+            db.execute('SELECT webos_cardboard.admit()')
+        # Validate a proposed copy with the same limits as Save. No project
+        # identity, prior approval, rendered file or archive path is trusted.
+        data = request['data']
+        if not isinstance(data, str) or not 0 < len(data) <= 4 * ((MAX_BYTES + 2) // 3):
+            raise Denied('Expected a bounded import')
+        try:
+            raw = project_bytes(base64.b64decode(data, validate=True), MAX_BYTES)
+            doc = model.normalize(json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique))
+            fabrication.check_editable(doc)
+            if len(model.canonical(doc)) > MAX_BYTES:
+                raise ValueError('Import too large')
+        except (ValueError, RecursionError, OverflowError):
+            return {'document': None}
+        return {'document': doc}
 
     if op in ('project-list', 'archived-list'):
         exact(request, (*fields, 'after'))

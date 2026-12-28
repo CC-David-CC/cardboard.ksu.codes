@@ -136,6 +136,47 @@ export function mount(host) {
       throw error;
     }
   }
+  async function pickImport() {
+    return run(async files=>{
+      const chosen=await host.storage.pickWorkspaceFile({
+        extensions:['.json','.zip'], withRevision:true, signal:host.signal
+      });
+      check();
+      if (!chosen) return null;
+      const file=await files.read(chosen.path.slice(1));
+      if ((chosen.acceptedRevision && file.acceptedRevision!==chosen.acceptedRevision) ||
+          (chosen.version?.sha256 && chosen.version.sha256!==file.sha256))
+        throw Error('The file changed. Choose the current version to import.');
+      return new Blob([file.data]);
+    });
+  }
+  async function saveExport(suggested,bytes) {
+    return run(async files=>{
+      const folder=await host.storage.pickWorkspaceFile({foldersOnly:true,signal:host.signal});
+      check();
+      if (!folder) return null;
+      const name=await host.ui.prompt('File name',{
+        title:'Save a new file in '+folder,value:suggested,confirmLabel:'Save',signal:host.signal
+      });
+      check();
+      if (name===null) return null;
+      const ext=suggested.slice(suggested.lastIndexOf('.'));
+      if (!name.trim() || /[/\\\x00-\x1f]/.test(name) || /^\.+$/.test(name.trim()))
+        throw Error('Choose a file name without folder separators.');
+      const leaf=name.trim().toLowerCase().endsWith(ext)?name.trim():name.trim()+ext;
+      const path=(folder==='/'?'':folder.slice(1)+'/')+leaf;
+      try {
+        // A null previous hash means create only. Never replace an existing
+        // file or repeat a write whose receipt was lost.
+        await files.write(path,new Uint8Array(bytes),null,{signal:host.signal});
+      } catch (error) {
+        if (error.outcome==='unknown') throw Error('Save unconfirmed. Check Files before trying again.');
+        if (error.status===409) throw Error('That file already exists. Choose another name.');
+        throw error;
+      }
+      return '/'+path;
+    });
+  }
   async function binary(operation,fields) {
     const preview=operation==='project-preview';
     if (preview && pause) await pause.waiting;
@@ -160,7 +201,7 @@ export function mount(host) {
     context = await host.storage.workspaceFileContext();
     check();
     workshop = frame.contentWindow.createWorkshop({
-      changed,decide,
+      changed,decide,pickImport,saveExport,
       valid:check,
       command:(operation,fields={})=>run(files=>files.request(operation,{...fields,resource})),
       binary,

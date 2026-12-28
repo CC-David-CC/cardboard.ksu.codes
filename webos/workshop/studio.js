@@ -83,12 +83,14 @@ window.createWorkshop = api => {
     $('more').hidden=$('starters').hidden=$('study-link').hidden=$('back-library').hidden=true;
     $('personal').hidden=$('brand').hidden=false;
     $('new').disabled=$('archive').disabled=true;
+    $('imports').hidden=true;
     try {
       const result=await (archived?api.command('archived-list',{after:null}):api.list(null));
       if (disposed) return;
       append(result);
       $('study-link').hidden=archived;
       $('new').disabled=$('archive').disabled=false;
+      $('imports').hidden=archived;
       $('shelf').querySelector('.scroll').scrollTop=0;
     } catch(error) {
       if (disposed) return;
@@ -249,6 +251,29 @@ window.createWorkshop = api => {
     if (inspecting) clearWorkspace();
     startProject(crypto.randomUUID(),draft,null);
   }
+  async function importCopy(file) {
+    if (!file) return;
+    if (!file.size || file.size>32*1024*1024) throw Error('Choose a Cardboard project or kit up to 32 MiB.');
+    const data=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onerror=()=>reject(Error('Could not read that file.'));
+      reader.onload=()=>resolve(reader.result.split(',').at(-1));
+      reader.readAsDataURL(file);
+    });
+    api.valid();
+    const {document:doc}=await api.command('project-import',{data});
+    if (!doc) throw Error('Choose a Cardboard project.json or a complete kit .zip with a valid design.');
+    checkModel(doc);
+    await create(doc);
+    notice('Imported a draft. Save to keep it in My projects.');
+  }
+  $('import-files').onclick=()=>run(async()=>importCopy(await api.pickImport()));
+  $('import-device').onclick=()=>$('project-file').click();
+  $('project-file').onchange=()=>{
+    const [file]=$('project-file').files;
+    $('project-file').value='';
+    if (file) run(()=>importCopy(file));
+  };
 
   function settings(change,doc=board.doc) {
     editing=change;

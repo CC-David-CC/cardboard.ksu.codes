@@ -24,6 +24,14 @@
         </div>
         <div class="row"><p id="shelf-info" role="status">Opening your workspace…</p>
           <button id="archive" disabled class="quiet" data-icon="archive">Archive</button></div>
+        <div id="imports" hidden>
+          <div><strong>Import a copy</strong><p class="small">WebOS checks your project.json or kit .zip. Save to keep the copy.</p></div>
+          <div class="row">
+            <button id="import-files">From Files</button>
+            <button id="import-device">From device</button>
+            <input id="project-file" type="file" accept=".json,.zip" hidden>
+          </div>
+        </div>
         <div id="projects" class="cards"></div>
         <button id="more" hidden>Show more projects</button>
         <div id="study-link" hidden>
@@ -223,6 +231,14 @@
             <button id="ai" class="primary" data-icon="download">Download sheet .ai</button>
             <button id="pdf" data-icon="paper">Download plans .pdf</button>
             <button id="zip" data-icon="archive">Complete kit .zip</button>
+          </div>
+          <div id="files-export">
+            <select id="export-format" aria-label="Format to save in Files">
+              <option value="zip">Kit .zip</option>
+              <option value="pdf">Plans .pdf</option>
+              <option value="ai">Sheet .ai</option>
+            </select>
+            <button id="save-export">Save to Files</button>
           </div>
           <p id="download-status" class="small" role="status"></p>
           <p class="small" id="contents">The kit includes every laser sheet, paper plans, assembly sequence and project data.</p>

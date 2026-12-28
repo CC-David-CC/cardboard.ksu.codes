@@ -2,8 +2,33 @@
 import io
 import json
 import zipfile
+import zlib
 from .model import manifest
 from .plans import plans
+
+
+def project_bytes(data, limit):
+    """Read only the model from a Cardboard kit. Never extract any files."""
+    if not data or len(data) > limit:
+        raise ValueError('Invalid project size')
+    if not data.startswith(b'PK'):
+        return data
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as kit:
+            sources = [entry for entry in kit.infolist() if entry.orig_filename == 'project.json']
+            if len(sources) != 1:
+                raise ValueError('Expected one project.json')
+            source = sources[0]
+            if (not 0 < source.file_size <= limit or source.flag_bits & 1 or
+                    source.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
+                raise ValueError('Unsupported project entry')
+            with kit.open(source) as stream:
+                raw = stream.read(limit + 1)
+            if len(raw) != source.file_size:
+                raise ValueError('Incomplete project')
+            return raw
+    except (zipfile.BadZipFile, NotImplementedError, EOFError, OSError, RuntimeError, zlib.error):
+        raise ValueError('Damaged Cardboard kit') from None
 
 
 def bundle(doc, rev, version, *, laser=None):

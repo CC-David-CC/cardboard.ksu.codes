@@ -34,11 +34,13 @@ and download the plans.
 - **Keep an approved version.** Approval freezes the saved revision. Later edits create
   a new draft while its approved PDF and ZIP remain available.
 - **Make a kit from your drawing.** In **Fabricate**, select a saved revision, then **Preview PDF & placement list**. Download the PDF, individual Illustrator sheets or **Complete kit .zip** with the project, plans and laser sheets. Print at 100% and measure the calibration page first.
+- **Open a design file.** Choose **From Files** or **From device** in **My projects**. WebOS validates a Cardboard `project.json` or kit `.zip` up to 32 MiB. It opens the design as an unsaved copy. Save it to make your own revision. Approvals stay with the original.
+- **Keep a copy online.** In **Fabricate**, choose Kit, Plans or Sheet and click **Save to Files**. Pick a folder and a new name. Existing files are preserved.
 - **Find your work again.** Reopen the design in **My projects**. The Files service stores project revisions in PostgreSQL. Browser downloads go to your device.
 
 ## Start with an idea
 
-Three built-in studies show different ways to work with layers: a little gable
+The WebOS study library has ten architectural models plus three classic examples. The earlier studies show different ways to work with layers, including a little gable
 house, a floating-island playground, and a suspended courtyard. Copy a study into
 your own library or start with a blank sheet.
 
